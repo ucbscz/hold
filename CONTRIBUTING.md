@@ -83,3 +83,5 @@ A pull request should include:
 ## Dependencies
 
 New dependencies should be justified by a clear maintenance or product benefit. Include why the dependency is needed, whether a built-in alternative exists and any relevant security or licensing consideration.
+
+Major versions stay aligned with the runtime and framework: `Npgsql`, `System.Text.Json` and the `Microsoft.*` packages follow the .NET 8 and EF Core 8 line, and `@angular/cli` and `@angular-devkit/*` follow the installed `@angular/core` major. Fix vulnerable transitive packages with `overrides` in `package.json` instead of accepting a framework major upgrade, and run the backend and frontend test suites before merging any dependency pull request.

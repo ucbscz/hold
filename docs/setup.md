@@ -299,4 +299,6 @@ The release never contains production data or full backups. Keep operational bac
 | `Failed to read index HTML file`       | Run `npm run brand`, or use `npm start`/`npm run build` instead of calling `ng` directly.          |
 | Frontend dependencies are missing      | Run `npm install` from `code/client`.                                                              |
 | Docker backend restarts                | Inspect logs with `docker logs -f ucb_server`.                                                     |
+| `Could not load file or assembly`      | Stop the service and publish into an empty folder; never copy a new build over an old one.         |
+| `TypeLoadException` from `Npgsql`      | Keep `Npgsql` on the same major version as `Npgsql.EntityFrameworkCore.PostgreSQL`.                |
 | Data Protection material missing       | Provision the required runtime secrets through the private operational process.                    |
