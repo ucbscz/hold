@@ -33,7 +33,7 @@
   },
   "devDependencies": {
     "@angular-devkit/build-angular": "21.2.31",
-    "@angular/cli": "22.3.0",
+    "@angular/cli": "21.2.31",
     "@angular/compiler-cli": "21.2.26",
     "@emnapi/core": "1.11.3",
     "@emnapi/runtime": "1.11.3",
@@ -50,9 +50,13 @@
   },
   "overrides": {
     "fast-uri": "3.1.9",
-    "glob@>=9.0.0 <14.0.2": "14.0.3",
-    "minimatch@>=9.0.0 <11.0.1": "11.0.4",
+    "glob@>=9.0.0 <14.0.7": "14.0.7",
+    "http-proxy-middleware@>=3.0.0 <3.0.11": "3.0.11",
+    "minimatch@>=9.0.0 <11.0.10": "11.0.10",
     "qs": "6.17.1",
-    "uuid": "11.1.1"
+    "tar": "8.1.2",
+    "terser": "5.51.4",
+    "uuid": "11.1.1",
+    "websocket-driver": "0.8.3"
   }
 }
