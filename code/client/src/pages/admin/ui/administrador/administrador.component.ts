@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CatalogosInventarioComponent } from '@features/admin-inventory-catalogs';
 import { Router } from '@angular/router';
 import {
@@ -54,7 +54,6 @@ const LAB_ADMIN_NAVIGATION: AdminNavigationGroup[] = [
 
 @Component({
   selector: 'app-administrador',
-  standalone: true,
   imports: [
     SidebarComponent,
     CatalogosInventarioComponent,
@@ -76,13 +75,12 @@ const LAB_ADMIN_NAVIGATION: AdminNavigationGroup[] = [
   styleUrls: ['./administrador.component.css'],
 })
 export class AdministradorComponent {
+  router = inject(Router);
+  private usuario = inject(UsuarioService);
+  readonly sidebarService = inject(SidebarService);
+
   navigationGroups: AdminNavigationGroup[] = [];
   item: string = 'Prestamos';
-  constructor(
-    public router: Router,
-    private usuario: UsuarioService,
-    public readonly sidebarService: SidebarService,
-  ) {}
   ngOnInit() {
     const rol = this.usuario.obtenerUsuario().rol?.toLowerCase() ?? '';
 

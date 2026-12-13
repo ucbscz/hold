@@ -1,4 +1,10 @@
-import { computed, Injectable, signal, WritableSignal } from '@angular/core';
+import {
+  computed,
+  Injectable,
+  signal,
+  WritableSignal,
+  inject,
+} from '@angular/core';
 import { AuthService } from '@entities/user/@x/notification';
 import { finalize } from 'rxjs';
 import { NotificacionApiService } from '../api/notificacion.service';
@@ -10,6 +16,9 @@ const INTERVALO_MS = 30000;
   providedIn: 'root',
 })
 export class NotificacionStoreService {
+  private readonly api = inject(NotificacionApiService);
+  private readonly auth = inject(AuthService);
+
   private readonly _notificaciones: WritableSignal<Notificacion[]> = signal([]);
   readonly notificaciones = this._notificaciones.asReadonly();
   readonly notificacionesUsuario = computed(() =>
@@ -29,11 +38,6 @@ export class NotificacionStoreService {
   );
   private intervalo: ReturnType<typeof setInterval> | null = null;
   private actualizando = false;
-
-  constructor(
-    private readonly api: NotificacionApiService,
-    private readonly auth: AuthService,
-  ) {}
 
   iniciarPolling(): void {
     if (this.intervalo !== null) return;

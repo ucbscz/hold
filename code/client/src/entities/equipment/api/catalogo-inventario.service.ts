@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '@shared/config';
 import { ApiResponse, extractApiValue } from '@shared/api';
@@ -14,7 +14,8 @@ export type TipoCatalogo = 'ambientes' | 'procedencias';
 
 @Injectable({ providedIn: 'root' })
 export class CatalogoInventarioService {
-  constructor(private readonly http: HttpClient) {}
+  private readonly http = inject(HttpClient);
+
   listar(tipo: TipoCatalogo) {
     return this.http
       .get<ApiResponse<CatalogoInventario[]>>(

@@ -1,5 +1,5 @@
 import { INVENTORY_LABELS } from '@shared/config';
-import { Component, Input } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
 import {
   estadoEquipoCssClass,
   estadoEquipoLabel,
@@ -15,7 +15,6 @@ import {
 
 @Component({
   selector: 'app-equipos-inline',
-  standalone: true,
   imports: [InlineSearchComponent],
   template: `
     <div class="inline-panel">
@@ -84,15 +83,13 @@ import {
   styles: [INLINE_SEARCH_STYLES],
 })
 export class EquiposInlineComponent extends InlineListComponent<EquipoInlineItem> {
+  private readonly api = inject(EquipoService);
+
   protected readonly etiquetas = INVENTORY_LABELS;
   @Input() grupoEquipoId?: number;
   @Input() gaveteroId?: number;
   protected readonly estadoEquipoLabel = estadoEquipoLabel;
   protected readonly estadoEquipoCssClass = estadoEquipoCssClass;
-
-  constructor(private readonly api: EquipoService) {
-    super();
-  }
 
   get porGavetero(): boolean {
     return this.gaveteroId !== undefined;

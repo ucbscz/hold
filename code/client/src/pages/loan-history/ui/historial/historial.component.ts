@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { FlatpickrDirective } from '@shared/lib/directives';
@@ -20,6 +20,8 @@ import { Subscription } from 'rxjs';
   styleUrl: './historial.component.css',
 })
 export class HistorialComponent implements OnInit, OnDestroy {
+  private readonly route = inject(ActivatedRoute);
+
   readonly estados: OpcionSelect[] = [
     { value: 'Pendiente', label: 'Pendientes' },
     { value: 'Guardados', label: 'Guardados' },
@@ -43,8 +45,6 @@ export class HistorialComponent implements OnInit, OnDestroy {
   get estadoActual(): string {
     return this.item.toLowerCase();
   }
-
-  constructor(private readonly route: ActivatedRoute) {}
 
   ngOnInit(): void {
     this.querySubscription = this.route.queryParamMap.subscribe((params) => {

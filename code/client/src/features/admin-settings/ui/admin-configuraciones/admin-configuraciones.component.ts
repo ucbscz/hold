@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { NgForm } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ValidatedFormsModule } from '@shared/lib/forms';
+import { VALIDATED_FORMS } from '@shared/lib/forms';
 import {
   ConfiguracionDto,
   HorarioAtencion,
@@ -34,9 +34,8 @@ import {
 
 @Component({
   selector: 'app-admin-configuraciones',
-  standalone: true,
   imports: [
-    ValidatedFormsModule,
+    VALIDATED_FORMS,
     FirmaComponent,
     CustomSelectComponent,
     FlatpickrDirective,
@@ -46,6 +45,8 @@ import {
   styleUrls: ['./admin-configuraciones.component.css'],
 })
 export class AdminConfiguracionesComponent implements OnInit {
+  private readonly configuracionService = inject(ConfiguracionService);
+
   @ViewChild(NgForm) form?: NgForm;
   private readonly destroyRef = inject(DestroyRef);
   private readonly buscarResponsable = new Subject<string>();
@@ -168,7 +169,7 @@ export class AdminConfiguracionesComponent implements OnInit {
     this.horarios = this.horarios.filter((h) => h !== horario);
   }
 
-  constructor(private readonly configuracionService: ConfiguracionService) {
+  constructor() {
     this.destroyRef.onDestroy(() => window.clearTimeout(this.messageTimer));
   }
 

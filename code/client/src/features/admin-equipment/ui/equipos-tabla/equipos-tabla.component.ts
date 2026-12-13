@@ -1,6 +1,6 @@
 import { INVENTORY_LABELS } from '@shared/config';
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import {
   Equipos,
@@ -28,7 +28,6 @@ import { EquiposFormularioComponent } from '../equipos-formulario/equipos-formul
 
 @Component({
   selector: 'app-equipos-tabla',
-  standalone: true,
   imports: [
     ColumnaOrdenableComponent,
     AdminTabsComponent,
@@ -52,6 +51,8 @@ import { EquiposFormularioComponent } from '../equipos-formulario/equipos-formul
   ],
 })
 export class EquiposTablaComponent extends TablaGestion {
+  private readonly equiposapi = inject(EquipoService);
+
   obsHistorial: string | null = null;
   abrirObsHistorial(obs: string) {
     this.obsHistorial = obs;
@@ -80,9 +81,6 @@ export class EquiposTablaComponent extends TablaGestion {
   seleccionarEstado(estado: string) {
     this.estadoSeleccionado = estado;
     this.aplicarFiltros();
-  }
-  constructor(private readonly equiposapi: EquipoService) {
-    super();
   }
   ngOnInit() {
     this.cargarEquipos();

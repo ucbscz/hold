@@ -8,7 +8,6 @@ export type DecisionPrestamo = 'aprobado' | 'rechazado';
 
 @Component({
   selector: 'app-decision-prestamo',
-  standalone: true,
   imports: [FormsModule],
   templateUrl: './decision-prestamo.component.html',
   styleUrls: [

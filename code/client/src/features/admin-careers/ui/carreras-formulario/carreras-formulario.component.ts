@@ -6,14 +6,14 @@ import {
   FormularioAdminMarcoComponent,
 } from '@shared/lib/admin-form';
 import { INVENTORY_LABELS } from '@shared/config';
-import { ValidatedFormsModule } from '@shared/lib/forms';
+import { VALIDATED_FORMS } from '@shared/lib/forms';
 
 @Component({
   selector: 'app-carreras-formulario',
   imports: [
     FormularioAdminMarcoComponent,
     FormularioAdminEnvioComponent,
-    ValidatedFormsModule,
+    VALIDATED_FORMS,
   ],
   templateUrl: './carreras-formulario.component.html',
   styleUrl: '../../../../shared/lib/admin-form/formulario-admin.css',

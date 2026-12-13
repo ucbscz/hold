@@ -35,7 +35,6 @@ import { MantenimientosCrearComponent } from '../mantenimientos-crear/mantenimie
 import { DetallesMantenimientoComponent } from './detalles-mantenimiento/detalles-mantenimiento.component';
 @Component({
   selector: 'app-mantenimientos-tabla',
-  standalone: true,
   imports: [
     ColumnaOrdenableComponent,
     AdminTabsComponent,
@@ -59,6 +58,8 @@ import { DetallesMantenimientoComponent } from './detalles-mantenimiento/detalle
   ],
 })
 export class MantenimientosTablaComponent extends Tabla implements OnInit {
+  private readonly mantenimientoapi = inject(MantenimientoService);
+
   private readonly toast = inject(ToastService);
   expandedRowId: number | null = null;
   auditRefresh = 0;
@@ -84,9 +85,6 @@ export class MantenimientosTablaComponent extends Tabla implements OnInit {
     'Costo',
     'Equipos',
   ];
-  constructor(private readonly mantenimientoapi: MantenimientoService) {
-    super();
-  }
   ngOnInit() {
     this.cargarMantenimientos();
   }

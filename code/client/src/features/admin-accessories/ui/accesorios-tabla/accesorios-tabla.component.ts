@@ -1,6 +1,6 @@
 import { INVENTORY_LABELS } from '@shared/config';
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Accesorio, AccesoriosService } from '@entities/accessory';
 import {
@@ -20,7 +20,6 @@ import { AuditPanelComponent } from '@entities/audit-log';
 import { AccesoriosFormularioComponent } from '../accesorios-formulario/accesorios-formulario.component';
 @Component({
   selector: 'app-accesorios-tabla',
-  standalone: true,
   imports: [
     ColumnaOrdenableComponent,
     AdminTabsComponent,
@@ -42,6 +41,8 @@ import { AccesoriosFormularioComponent } from '../accesorios-formulario/accesori
   ],
 })
 export class AccesoriosTablaComponent extends TablaGestion {
+  private readonly accesoriosapi = inject(AccesoriosService);
+
   protected readonly etiquetas = INVENTORY_LABELS;
   accesorios: Accesorio[] = [];
   accesorioscopia: Accesorio[] = [];
@@ -53,10 +54,6 @@ export class AccesoriosTablaComponent extends TablaGestion {
     INVENTORY_LABELS.equipmentInternalCode,
     'Precio',
   ];
-
-  constructor(private readonly accesoriosapi: AccesoriosService) {
-    super();
-  }
 
   ngOnInit() {
     this.cargarAccesorios();

@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Gaveteros } from '../model/gavetero';
 import { environment } from '@shared/config';
 import { ApiResponse, extractApiValue, getApiList } from '@shared/api';
@@ -10,19 +10,12 @@ import { GaveteroApiItem } from './gavetero-api-item';
   providedIn: 'root',
 })
 export class GaveteroService {
+  private readonly http = inject(HttpClient);
+
   private readonly apiUrl = environment.apiUrl + '/api/gaveteros';
-  constructor(private readonly http: HttpClient) {}
 
   crearGavetero(gavetero: Gaveteros) {
-    const envio = {
-      Nombre: gavetero.Nombre,
-      Tipo: gavetero.Tipo,
-      NombreMueble: gavetero.NombreMueble,
-      Longitud: gavetero.Longitud,
-      Profundidad: gavetero.Profundidad,
-      Altura: gavetero.Altura,
-    };
-    return this.http.post<unknown>(this.apiUrl, envio);
+    return this.http.post<unknown>(this.apiUrl, this.cuerpo(gavetero));
   }
 
   obtenerGaveteros(): Observable<Gaveteros[]> {
@@ -42,16 +35,10 @@ export class GaveteroService {
   }
 
   editarGavetero(gavetero: Gaveteros) {
-    const envio = {
+    return this.http.put<unknown>(`${this.apiUrl}/${gavetero.Id}`, {
       Id: gavetero.Id,
-      Nombre: gavetero.Nombre,
-      Tipo: gavetero.Tipo,
-      NombreMueble: gavetero.NombreMueble,
-      Longitud: gavetero.Longitud,
-      Profundidad: gavetero.Profundidad,
-      Altura: gavetero.Altura,
-    };
-    return this.http.put<unknown>(`${this.apiUrl}/${gavetero.Id}`, envio);
+      ...this.cuerpo(gavetero),
+    });
   }
 
   obtenerGaveterosPorMueble(
@@ -62,5 +49,16 @@ export class GaveteroService {
 
   eliminarGavetero(id: number) {
     return this.http.delete<unknown>(`${this.apiUrl}/${id}`);
+  }
+
+  private cuerpo(gavetero: Gaveteros) {
+    return {
+      Nombre: gavetero.Nombre,
+      Tipo: gavetero.Tipo,
+      NombreMueble: gavetero.NombreMueble,
+      Longitud: gavetero.Longitud,
+      Profundidad: gavetero.Profundidad,
+      Altura: gavetero.Altura,
+    };
   }
 }

@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Equipos } from '../model/equipo';
 import { environment } from '@shared/config';
 import {
@@ -18,9 +18,9 @@ import { toHistorialEquipo } from './historial-equipo.mapper';
   providedIn: 'root',
 })
 export class EquipoService {
-  private readonly apiUrl = environment.apiUrl + '/api/equipos';
+  private readonly http = inject(HttpClient);
 
-  constructor(private readonly http: HttpClient) {}
+  private readonly apiUrl = environment.apiUrl + '/api/equipos';
 
   crearEquipo(equipo: Equipos) {
     const envio = {

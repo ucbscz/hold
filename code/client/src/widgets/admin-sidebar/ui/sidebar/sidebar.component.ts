@@ -1,10 +1,10 @@
-import { CommonModule } from '@angular/common';
 import {
   Component,
   EventEmitter,
   Input,
   Output,
   ViewEncapsulation,
+  inject,
 } from '@angular/core';
 import { SidebarService } from '@shared/lib/sidebar';
 
@@ -33,17 +33,16 @@ const ICONS: Record<string, string> = {
 
 @Component({
   selector: 'app-sidebar',
-  imports: [CommonModule],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.css',
   encapsulation: ViewEncapsulation.None,
 })
 export class SidebarComponent {
+  sidebarService = inject(SidebarService);
+
   @Input() groups: AdminNavigationGroup[] = [];
   @Output() item = new EventEmitter<string>();
   @Input() activeItem = '';
-
-  constructor(public sidebarService: SidebarService) {}
 
   getIcon(label: string): string {
     return ICONS[label] ?? 'fas fa-circle';

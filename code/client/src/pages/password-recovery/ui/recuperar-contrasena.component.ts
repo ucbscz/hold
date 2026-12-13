@@ -1,6 +1,6 @@
 import { INSTITUTIONAL_EMAIL } from '@shared/lib/forms';
-import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+
+import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { UsuarioServiceAPI } from '@entities/user';
@@ -9,12 +9,15 @@ import { ToastService } from '@shared/ui';
 
 @Component({
   selector: 'app-recuperar-contrasena',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink],
   templateUrl: './recuperar-contrasena.component.html',
   styleUrl: './recuperar-contrasena.component.css',
 })
 export class RecuperarContrasenaComponent {
+  private readonly router = inject(Router);
+  private readonly users = inject(UsuarioServiceAPI);
+  private readonly toast = inject(ToastService);
+
   protected readonly correoInstitucional = INSTITUTIONAL_EMAIL;
   email = '';
   codigo = '';
@@ -25,12 +28,6 @@ export class RecuperarContrasenaComponent {
   error = '';
   mostrarContrasena = false;
   mostrarRepetirContrasena = false;
-
-  constructor(
-    private readonly router: Router,
-    private readonly users: UsuarioServiceAPI,
-    private readonly toast: ToastService,
-  ) {}
 
   solicitar(): void {
     if (this.enviando || !this.email) return;

@@ -1,5 +1,5 @@
 import { INVENTORY_LABELS } from '@shared/config';
-import { CommonModule } from '@angular/common';
+
 import {
   Component,
   EventEmitter,
@@ -7,17 +7,20 @@ import {
   Output,
   signal,
   WritableSignal,
+  inject,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Mantenimientos, MantenimientoService } from '@entities/maintenance';
 import { CustomSelectComponent, OpcionSelect } from '@shared/ui';
 @Component({
   selector: 'app-detalles-mantenimiento',
-  imports: [CommonModule, FormsModule, CustomSelectComponent],
+  imports: [FormsModule, CustomSelectComponent],
   templateUrl: './detalles-mantenimiento.component.html',
   styleUrl: './detalles-mantenimiento.component.css',
 })
 export class DetallesMantenimientoComponent {
+  private readonly mantenimientoApi = inject(MantenimientoService);
+
   protected readonly etiquetas = INVENTORY_LABELS;
   @Input() mantenimientos: Mantenimientos[] = [];
   @Input() mostrardetalles: WritableSignal<boolean> = signal(true);
@@ -27,8 +30,6 @@ export class DetallesMantenimientoComponent {
     { value: 'preventivo', label: 'Preventivo' },
     { value: 'correctivo', label: 'Correctivo' },
   ];
-
-  constructor(private readonly mantenimientoApi: MantenimientoService) {}
 
   guardarCambios(): void {
     if (!this.mantenimientos.length || this.guardando) return;

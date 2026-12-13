@@ -1,5 +1,5 @@
 import { BRAND } from '@shared/config';
-import { CommonModule, NgOptimizedImage } from '@angular/common';
+import { NgOptimizedImage } from '@angular/common';
 import {
   AfterViewInit,
   Component,
@@ -13,13 +13,14 @@ import {
   SimpleChanges,
   ViewChild,
   WritableSignal,
+  inject,
 } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { DisponibilidadService } from '@entities/availability';
 import { GrupoEquipo, GrupoequipoService } from '@entities/equipment-group';
 import { CarritoService } from '@features/cart';
-import { ImageCacheService } from '@shared/lib/image/image-cache.service';
+import { ImageCacheService } from '@shared/lib/image';
 import {
   EquipmentImagePlaceholderComponent,
   MostrarerrorComponent,
@@ -34,12 +35,10 @@ const DEFAULT_MAX_QUANTITY = 99;
 
 @Component({
   selector: 'app-lista-objetos',
-  standalone: true,
   imports: [
     RouterModule,
     MostrarerrorComponent,
     EquipmentImagePlaceholderComponent,
-    CommonModule,
     NgOptimizedImage,
   ],
   templateUrl: './lista-objetos.component.html',
@@ -48,6 +47,11 @@ const DEFAULT_MAX_QUANTITY = 99;
 export class ListaObjetosComponent
   implements OnChanges, OnDestroy, OnInit, AfterViewInit
 {
+  private readonly servicio = inject(GrupoequipoService);
+  private readonly carrito = inject(CarritoService);
+  private readonly disponibilidad = inject(DisponibilidadService);
+  private readonly imageCache = inject(ImageCacheService);
+
   protected readonly marca = BRAND;
   protected readonly anioActual = new Date().getFullYear();
   @ViewChild('gridContainer') gridContainer?: ElementRef<HTMLElement>;
@@ -69,12 +73,7 @@ export class ListaObjetosComponent
   totalOperativo: Record<number, number> = {};
   private readonly carritoSubscription: Subscription;
 
-  constructor(
-    private readonly servicio: GrupoequipoService,
-    private readonly carrito: CarritoService,
-    private readonly disponibilidad: DisponibilidadService,
-    private readonly imageCache: ImageCacheService,
-  ) {
+  constructor() {
     this.carritoSubscription = this.carrito.carrito$.subscribe(() =>
       this.sincronizarCarrito(),
     );

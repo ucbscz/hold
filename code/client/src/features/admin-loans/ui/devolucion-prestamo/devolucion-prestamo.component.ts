@@ -13,7 +13,6 @@ export interface DevolucionPrestamo {
 
 @Component({
   selector: 'app-devolucion-prestamo',
-  standalone: true,
   imports: [FormsModule, CustomSelectComponent],
   templateUrl: './devolucion-prestamo.component.html',
   styleUrls: ['../modal-prestamo.css', './devolucion-prestamo.component.css'],

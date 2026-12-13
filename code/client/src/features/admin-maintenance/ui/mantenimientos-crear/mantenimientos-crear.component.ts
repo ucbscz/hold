@@ -9,7 +9,7 @@ import {
   signal,
   WritableSignal,
 } from '@angular/core';
-import { ValidatedFormsModule } from '@shared/lib/forms';
+import { VALIDATED_FORMS } from '@shared/lib/forms';
 import {
   EmpresaMantenimiento,
   EmpresamantenimientoService,
@@ -30,9 +30,8 @@ import { MantenimientosServiceEquipos } from '../../model/mantenimientos-equipos
 import { ListaEquipoComponent } from './lista-equipo/lista-equipo.component';
 @Component({
   selector: 'app-mantenimientos-crear',
-  standalone: true,
   imports: [
-    ValidatedFormsModule,
+    VALIDATED_FORMS,
     ListaEquipoComponent,
     CommonModule,
     MostrarerrorComponent,
@@ -44,6 +43,10 @@ import { ListaEquipoComponent } from './lista-equipo/lista-equipo.component';
   styleUrl: './mantenimientos-crear.component.css',
 })
 export class MantenimientosCrearComponent extends BaseTablaComponent {
+  private readonly mantenimientoapi = inject(MantenimientoService);
+  private mantenimientoequipo = inject(MantenimientosServiceEquipos);
+  private empresa = inject(EmpresamantenimientoService);
+
   protected readonly etiquetas = INVENTORY_LABELS;
   private readonly toast = inject(ToastService);
   @Input() botoncrear: WritableSignal<boolean> = signal(true);
@@ -67,13 +70,6 @@ export class MantenimientosCrearComponent extends BaseTablaComponent {
       nombre: string;
     }
   > = new Map();
-  constructor(
-    private readonly mantenimientoapi: MantenimientoService,
-    private mantenimientoequipo: MantenimientosServiceEquipos,
-    private empresa: EmpresamantenimientoService,
-  ) {
-    super();
-  }
   ngOnInit() {
     this.obtenermantenimientoSeleccionado();
     this.obtenereempresasMantenimiento();

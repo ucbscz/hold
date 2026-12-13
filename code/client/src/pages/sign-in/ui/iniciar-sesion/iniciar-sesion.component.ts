@@ -1,7 +1,13 @@
 import { EXTERNAL_SERVICES } from '@shared/config';
-import { CommonModule } from '@angular/common';
-import { Component, OnInit, signal, WritableSignal } from '@angular/core';
-import { ValidatedFormsModule, INSTITUTIONAL_EMAIL } from '@shared/lib/forms';
+
+import {
+  Component,
+  OnInit,
+  signal,
+  WritableSignal,
+  inject,
+} from '@angular/core';
+import { VALIDATED_FORMS, INSTITUTIONAL_EMAIL } from '@shared/lib/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService, UsuarioService, UsuarioServiceAPI } from '@entities/user';
 import { MostrarerrorComponent } from '@shared/ui';
@@ -12,12 +18,17 @@ const UNAUTHORIZED_STATUS = 401;
 
 @Component({
   selector: 'app-iniciar-sesion',
-  standalone: true,
-  imports: [ValidatedFormsModule, CommonModule, MostrarerrorComponent],
+  imports: [VALIDATED_FORMS, MostrarerrorComponent],
   templateUrl: './iniciar-sesion.component.html',
   styleUrls: ['./iniciar-sesion.component.css'],
 })
 export class IniciarSesionComponent implements OnInit {
+  private readonly usuario = inject(UsuarioService);
+  private readonly router = inject(Router);
+  private readonly usuarioapi = inject(UsuarioServiceAPI);
+  private readonly authService = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+
   protected readonly proveedorIdentidad = EXTERNAL_SERVICES.identityProvider;
   protected readonly correoInstitucional = INSTITUTIONAL_EMAIL;
   email: string = '';
@@ -29,14 +40,6 @@ export class IniciarSesionComponent implements OnInit {
   mensajeError = 'Correo o contraseña incorrectos';
   mostrarContrasena = false;
   errorraro: WritableSignal<boolean> = signal(false);
-
-  constructor(
-    private readonly usuario: UsuarioService,
-    private readonly router: Router,
-    private readonly usuarioapi: UsuarioServiceAPI,
-    private readonly authService: AuthService,
-    private readonly route: ActivatedRoute,
-  ) {}
 
   ngOnInit(): void {
     const codigo = this.route.snapshot.queryParamMap.get('codigo');

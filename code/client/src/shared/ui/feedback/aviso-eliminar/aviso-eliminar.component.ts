@@ -1,7 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 @Component({
   selector: 'app-aviso-eliminar',
-  imports: [],
   templateUrl: './aviso-eliminar.component.html',
   styleUrls: ['./aviso-eliminar.component.css'],
 })

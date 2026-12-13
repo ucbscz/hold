@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import {
   AfterViewInit,
   Component,
@@ -14,7 +13,6 @@ import {
 import SignaturePad from 'signature_pad';
 @Component({
   selector: 'app-firma',
-  imports: [CommonModule],
   templateUrl: './firma.component.html',
   styleUrl: './firma.component.css',
 })

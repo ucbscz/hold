@@ -4,24 +4,22 @@ import {
   ElementRef,
   NgZone,
   OnDestroy,
+  inject,
 } from '@angular/core';
 
 @Directive({
   selector: '[appStickyScroll]',
-  standalone: true,
 })
 export class StickyScrollDirective implements AfterViewInit, OnDestroy {
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly ngZone = inject(NgZone);
+
   private rail?: HTMLDivElement;
   private spacer?: HTMLDivElement;
   private resizeObserver?: ResizeObserver;
   private mutationObserver?: MutationObserver;
   private animationFrame?: number;
   private syncing = false;
-
-  constructor(
-    private readonly element: ElementRef<HTMLElement>,
-    private readonly ngZone: NgZone,
-  ) {}
 
   ngAfterViewInit(): void {
     if (typeof document === 'undefined') return;

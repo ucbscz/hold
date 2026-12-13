@@ -1,6 +1,6 @@
 import { BRAND } from '@shared/config';
 import { DatePipe } from '@angular/common';
-import { Component, Input } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { PrestamosAPIService } from '../api/prestamos-api.service';
 import { PrestamoInlineItem } from '../model/prestamo-inline-item';
@@ -12,7 +12,6 @@ import {
 
 @Component({
   selector: 'app-prestamos-inline',
-  standalone: true,
   imports: [DatePipe, InlineSearchComponent],
   template: `
     <div class="inline-panel">
@@ -110,12 +109,10 @@ import {
   styles: [INLINE_SEARCH_STYLES],
 })
 export class PrestamosInlineComponent extends InlineListComponent<PrestamoInlineItem> {
+  private readonly api = inject(PrestamosAPIService);
+
   protected readonly inventario = BRAND.inventory;
   @Input() carnet!: string;
-
-  constructor(private readonly api: PrestamosAPIService) {
-    super();
-  }
 
   protected cargar(): Observable<PrestamoInlineItem[]> {
     return this.api.obtenerPrestamosPorCarnet(this.carnet);

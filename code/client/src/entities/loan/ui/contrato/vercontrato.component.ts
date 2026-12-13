@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import {
   AfterViewInit,
   Component,
@@ -21,7 +20,7 @@ const DOWNLOAD_CLEANUP_DELAY_MS = 1_000;
 
 @Component({
   selector: 'app-vercontrato',
-  imports: [CommonModule, MostrarerrorComponent],
+  imports: [MostrarerrorComponent],
   templateUrl: './vercontrato.component.html',
   styleUrl: './vercontrato.component.css',
 })
@@ -29,6 +28,8 @@ export class VercontratoComponent
   extends BaseTablaComponent
   implements AfterViewInit, OnDestroy
 {
+  private readonly prestamo = inject(PrestamosAPIService);
+
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   @Input() vercontraro: WritableSignal<boolean> = signal(true);
   @Input() idprestamo: number = 0;
@@ -39,9 +40,6 @@ export class VercontratoComponent
   imprimiendo = false;
   private cancelarImpresion?: () => void;
   private readonly descargas = new Map<string, number>();
-  constructor(private readonly prestamo: PrestamosAPIService) {
-    super();
-  }
   ngOnInit() {
     this.cargarcontrato();
   }

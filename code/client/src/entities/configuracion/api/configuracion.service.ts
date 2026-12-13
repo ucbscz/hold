@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, signal, WritableSignal } from '@angular/core';
+import { Injectable, signal, WritableSignal, inject } from '@angular/core';
 import { catchError, map, Observable, of, tap } from 'rxjs';
 import { ApiResponse, extractApiValue } from '@shared/api';
 import { environment } from '@shared/config';
@@ -12,12 +12,12 @@ import {
   providedIn: 'root',
 })
 export class ConfiguracionService {
+  private readonly http = inject(HttpClient);
+
   private readonly url = `${environment.apiUrl}/api/configuracion`;
 
   readonly configuracionActual: WritableSignal<ConfiguracionDto | null> =
     signal(null);
-
-  constructor(private readonly http: HttpClient) {}
 
   public loadConfiguracion(useFallback = true): Observable<ConfiguracionDto> {
     return this.http.get<ConfiguracionDto>(this.url).pipe(

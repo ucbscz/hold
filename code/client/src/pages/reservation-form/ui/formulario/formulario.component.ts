@@ -8,6 +8,7 @@ import {
   ViewChild,
   WritableSignal,
   signal,
+  inject,
 } from '@angular/core';
 import { Carrito } from '@entities/cart';
 import { PrestamosAPIService } from '@entities/loan';
@@ -24,8 +25,9 @@ import { extractErrorMessage } from '@shared/lib/error';
 import { escapeHtmlValue } from '@shared/lib/html';
 import {
   identityBase64ToDataUrl,
-  processIdentityImage,
-} from '@shared/lib/image/identity-image';
+  imageErrorMessage,
+  readIdentityImage,
+} from '@shared/lib/image';
 import { finalize } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -35,7 +37,6 @@ const SERVER_ERROR_STATUS = 500;
 
 @Component({
   selector: 'app-formulario',
-  standalone: true,
   imports: [
     FirmaComponent,
     MostrarerrorComponent,
@@ -46,6 +47,17 @@ const SERVER_ERROR_STATUS = 500;
   styleUrl: './formulario.component.css',
 })
 export class FormularioComponent implements OnInit {
+  private readonly http = inject(HttpClient);
+  private readonly renderer = inject(Renderer2);
+  private readonly carrito = inject(CarritoService);
+  private readonly usuario = inject(UsuarioService);
+  private readonly usuarioApi = inject(UsuarioServiceAPI);
+  private readonly mandarprestamo = inject(PrestamosAPIService);
+  private readonly loanReturnNavigation = inject(LoanReturnNavigationService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+
   @ViewChild('contratoContainer', { static: false })
   contratoContainer!: ElementRef;
 
@@ -57,20 +69,18 @@ export class FormularioComponent implements OnInit {
   procesandoCarnet = false;
 
   async cargarCarnet(event: Event, cara: 'frente' | 'atras'): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
     this.procesandoCarnet = true;
     try {
-      const data = await processIdentityImage(file);
+      const data = await readIdentityImage(event);
+      if (!data) return;
       if (cara === 'frente') this.carnetFrente = data;
       else this.carnetAtras = data;
       this.actualizarContrato();
     } catch (error) {
-      this.mensajeerror =
-        error instanceof Error
-          ? error.message
-          : 'No se pudo leer la imagen. Prueba con una fotografía más pequeña.';
+      this.mensajeerror = imageErrorMessage(
+        error,
+        'No se pudo leer la imagen. Prueba con una fotografía más pequeña.',
+      );
       this.error.set(true);
     } finally {
       this.procesandoCarnet = false;
@@ -86,18 +96,6 @@ export class FormularioComponent implements OnInit {
   idCarrera: number | null = null;
   nombreCarrera: string = '';
   nombreMateria: string = '';
-  constructor(
-    private readonly http: HttpClient,
-    private readonly renderer: Renderer2,
-    private readonly carrito: CarritoService,
-    private readonly usuario: UsuarioService,
-    private readonly usuarioApi: UsuarioServiceAPI,
-    private readonly mandarprestamo: PrestamosAPIService,
-    private readonly loanReturnNavigation: LoanReturnNavigationService,
-    private readonly route: ActivatedRoute,
-    private readonly router: Router,
-    private readonly toast: ToastService,
-  ) {}
 
   templateCrudo: string = '';
 

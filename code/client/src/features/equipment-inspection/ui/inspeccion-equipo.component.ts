@@ -17,13 +17,12 @@ import {
   GrupoequipoService,
 } from '@entities/equipment-group';
 import { Subscription, finalize } from 'rxjs';
-import { ImageCacheService } from '@shared/lib/image/image-cache.service';
+import { ImageCacheService } from '@shared/lib/image';
 import { INVENTORY_LABELS } from '@shared/config';
 import { EquipmentImagePlaceholderComponent } from '@shared/ui';
 
 @Component({
   selector: 'app-inspeccion-equipo',
-  standalone: true,
   imports: [CommonModule, EquipmentImagePlaceholderComponent],
   template: `
     <dialog

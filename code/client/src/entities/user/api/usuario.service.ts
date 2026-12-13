@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { environment } from '@shared/config';
 import {
   ApiResponse,
@@ -16,8 +16,9 @@ import { UsuarioLoginApiResponse } from './usuario-login-api-response';
   providedIn: 'root',
 })
 export class UsuarioServiceAPI {
+  private readonly http = inject(HttpClient);
+
   private readonly apiUrl = environment.apiUrl + '/api/usuarios';
-  constructor(private readonly http: HttpClient) {}
 
   registrarCuenta(
     usuario: Usuario,
@@ -39,14 +40,7 @@ export class UsuarioServiceAPI {
       Contrasena: contrasena,
       CarreraNombre: usuario.carrera,
       IdCarrera: 0,
-      Telefono: usuario.telefono,
-      TelefonoReferencia: usuario.telefono_referencia,
-      NombreReferencia: usuario.nombre_referencia,
-      EmailReferencia: usuario.email_referencia,
-      ImagenPerfil: usuario.imagen_perfil,
-      ImagenFrenteCarnet: usuario.imagen_frente_carnet,
-      ImagenAtrasCarnet: usuario.imagen_atras_carnet,
-      ImagenFirma: usuario.imagen_firma,
+      ...this.contactoYDocumentos(usuario),
       AceptaTerminos: aceptaTerminos,
       CodigoExterno: codigoExterno,
     };
@@ -155,15 +149,8 @@ export class UsuarioServiceAPI {
 
   actualizarPerfil(usuario: Usuario, contrasena: string) {
     const envio = {
-      Telefono: usuario.telefono,
       Contrasena: contrasena || null,
-      TelefonoReferencia: usuario.telefono_referencia,
-      NombreReferencia: usuario.nombre_referencia,
-      EmailReferencia: usuario.email_referencia,
-      ImagenPerfil: usuario.imagen_perfil,
-      ImagenFrenteCarnet: usuario.imagen_frente_carnet,
-      ImagenAtrasCarnet: usuario.imagen_atras_carnet,
-      ImagenFirma: usuario.imagen_firma,
+      ...this.contactoYDocumentos(usuario),
     };
     return this.http
       .put<ApiResponse<UsuarioApiItem>>(`${this.apiUrl}/perfil`, envio)
@@ -250,5 +237,18 @@ export class UsuarioServiceAPI {
       Bloqueado: bloqueado,
       MotivoBloqueo: motivo,
     });
+  }
+
+  private contactoYDocumentos(usuario: Usuario) {
+    return {
+      Telefono: usuario.telefono,
+      TelefonoReferencia: usuario.telefono_referencia,
+      NombreReferencia: usuario.nombre_referencia,
+      EmailReferencia: usuario.email_referencia,
+      ImagenPerfil: usuario.imagen_perfil,
+      ImagenFrenteCarnet: usuario.imagen_frente_carnet,
+      ImagenAtrasCarnet: usuario.imagen_atras_carnet,
+      ImagenFirma: usuario.imagen_firma,
+    };
   }
 }

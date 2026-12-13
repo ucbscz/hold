@@ -12,7 +12,7 @@ import {
   FormularioAdminEnvioComponent,
   FormularioAdminMarcoComponent,
 } from '@shared/lib/admin-form';
-import { ValidatedFormsModule } from '@shared/lib/forms';
+import { VALIDATED_FORMS } from '@shared/lib/forms';
 import { CustomSelectComponent, OpcionSelect } from '@shared/ui';
 import { CatalogoSelectorComponent } from '../catalogo-selector.component';
 
@@ -21,7 +21,7 @@ import { CatalogoSelectorComponent } from '../catalogo-selector.component';
   imports: [
     FormularioAdminMarcoComponent,
     FormularioAdminEnvioComponent,
-    ValidatedFormsModule,
+    VALIDATED_FORMS,
     CatalogoSelectorComponent,
     CustomSelectComponent,
   ],

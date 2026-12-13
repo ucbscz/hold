@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { environment } from '@shared/config';
 import { ApiResponse, CacheHttpStore, extractApiValue } from '@shared/api';
 import { finalize, map, Observable, of, shareReplay, tap } from 'rxjs';
@@ -32,6 +32,9 @@ export interface GrupoEquipoImportacion {
   providedIn: 'root',
 })
 export class GrupoequipoService {
+  private readonly http = inject(HttpClient);
+  private readonly cacheHttp = inject(CacheHttpStore);
+
   private readonly apiUrl = environment.apiUrl + '/api/grupos';
   private readonly grupoEquipoApiVacio: GrupoEquipoApiItem = {
     Id: 0,
@@ -59,10 +62,6 @@ export class GrupoequipoService {
   private versionCache = -1;
   paginaGuardada: number = 0;
   cantidadObjetosGuardada: number = 21;
-  constructor(
-    private readonly http: HttpClient,
-    private readonly cacheHttp: CacheHttpStore,
-  ) {}
 
   obtenerComponentes(id: number, pagina = 1) {
     return this.http

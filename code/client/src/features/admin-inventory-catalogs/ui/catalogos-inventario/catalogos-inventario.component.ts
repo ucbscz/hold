@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import {
   Component,
   ElementRef,
@@ -6,8 +5,9 @@ import {
   OnChanges,
   OnDestroy,
   ViewChild,
+  inject,
 } from '@angular/core';
-import { ValidatedFormsModule } from '@shared/lib/forms';
+import { VALIDATED_FORMS } from '@shared/lib/forms';
 import {
   CatalogoInventario,
   CatalogoInventarioService,
@@ -36,12 +36,10 @@ import { Subscription, finalize } from 'rxjs';
 
 @Component({
   selector: 'app-catalogos-inventario',
-  standalone: true,
   imports: [
     ColumnaOrdenableComponent,
     AdminTabsComponent,
-    CommonModule,
-    ValidatedFormsModule,
+    VALIDATED_FORMS,
     BuscadorComponent,
     TablePaginationComponent,
     AvisoEliminarComponent,
@@ -55,6 +53,9 @@ export class CatalogosInventarioComponent
   extends Tabla
   implements OnChanges, OnDestroy
 {
+  private readonly api = inject(CatalogoInventarioService);
+  private readonly usuarios = inject(UsuarioServiceAPI);
+
   @Input() tipo: TipoCatalogo = 'ambientes';
   @ViewChild('editor', { static: true }) editor!: ElementRef<HTMLDialogElement>;
   override sortColumn = 'Nombre';
@@ -74,12 +75,6 @@ export class CatalogosInventarioComponent
   eliminando?: number;
   private carga?: Subscription;
   private responsables?: Subscription;
-  constructor(
-    private readonly api: CatalogoInventarioService,
-    private readonly usuarios: UsuarioServiceAPI,
-  ) {
-    super();
-  }
   get titulo() {
     return this.tipo === 'ambientes' ? 'Ambientes' : 'Procedencias';
   }

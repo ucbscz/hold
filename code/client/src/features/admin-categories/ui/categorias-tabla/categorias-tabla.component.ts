@@ -1,5 +1,4 @@
-import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Categorias, CategoriaService } from '@entities/category';
 import {
@@ -14,11 +13,9 @@ import { AuditPanelComponent } from '@entities/audit-log';
 import { CategoriasFormularioComponent } from '../categorias-formulario/categorias-formulario.component';
 @Component({
   selector: 'app-categorias-tabla',
-  standalone: true,
   imports: [
     AdminTabsComponent,
     StickyScrollDirective,
-    CommonModule,
     FormsModule,
     CategoriasFormularioComponent,
     AvisoEliminarComponent,
@@ -33,14 +30,12 @@ import { CategoriasFormularioComponent } from '../categorias-formulario/categori
   ],
 })
 export class CategoriasTablaComponent extends TablaGestion {
+  private readonly categoriaService = inject(CategoriaService);
+
   categorias: Categorias[] = [];
   categoriascopia: Categorias[] = [];
   categoriaSeleccionada: Categorias = new Categorias();
   override columnas: string[] = ['Nombre'];
-
-  constructor(private readonly categoriaService: CategoriaService) {
-    super();
-  }
 
   ngOnInit(): void {
     this.cargarCategorias();

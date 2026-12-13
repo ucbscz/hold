@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import {
   Component,
   EventEmitter,
@@ -6,6 +5,7 @@ import {
   Output,
   signal,
   WritableSignal,
+  inject,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -54,16 +54,14 @@ type CampoFecha = 'inicio' | 'fin';
 
 @Component({
   selector: 'app-calendario',
-  imports: [
-    CommonModule,
-    FormsModule,
-    CustomSelectComponent,
-    MostrarerrorComponent,
-  ],
+  imports: [FormsModule, CustomSelectComponent, MostrarerrorComponent],
   templateUrl: './calendario.component.html',
   styleUrls: ['./calendario.component.css'],
 })
 export class CalendarioComponent {
+  private readonly apiDisponibilidad = inject(DisponibilidadService);
+  private readonly configuracionService = inject(ConfiguracionService);
+
   @Input() set entradaCarrito(value: Carrito) {
     this.carrito = value;
     this.ajustarFinAlLimite();
@@ -88,11 +86,6 @@ export class CalendarioComponent {
   private minimoInicio!: Date;
   private disponibilidadRequestId = 0;
   private calendarioRequestId = 0;
-
-  constructor(
-    private readonly apiDisponibilidad: DisponibilidadService,
-    private readonly configuracionService: ConfiguracionService,
-  ) {}
 
   ngOnInit(): void {
     this.minimoInicio = siguienteBloque(this.config, new Date());

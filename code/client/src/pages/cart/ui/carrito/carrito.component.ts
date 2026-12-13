@@ -7,6 +7,7 @@ import {
   OnDestroy,
   signal,
   WritableSignal,
+  inject,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -26,7 +27,6 @@ import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-carrito',
-  standalone: true,
   imports: [
     InspeccionEquipoComponent,
     CommonModule,
@@ -40,6 +40,16 @@ import { Subscription } from 'rxjs';
   styleUrl: './carrito.component.css',
 })
 export class CarritoComponent implements OnDestroy {
+  private readonly carritoService = inject(CarritoService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly usuarioService = inject(UsuarioService);
+  private readonly prestamosApiService = inject(PrestamosAPIService);
+  private readonly cartDateValidationService = inject(
+    CartDateValidationService,
+  );
+  private readonly configuracionService = inject(ConfiguracionService);
+
   protected readonly inventario = BRAND.inventory;
   equipoDetalle: number | null = null;
   public step: number = 1;
@@ -66,15 +76,7 @@ export class CarritoComponent implements OnDestroy {
     ),
   );
 
-  constructor(
-    private readonly carritoService: CarritoService,
-    private readonly router: Router,
-    private readonly route: ActivatedRoute,
-    private readonly usuarioService: UsuarioService,
-    private readonly prestamosApiService: PrestamosAPIService,
-    private readonly cartDateValidationService: CartDateValidationService,
-    private readonly configuracionService: ConfiguracionService,
-  ) {
+  constructor() {
     this.carrito = this.carritoService.obtenerCarrito();
     this.actualizarCarrito(this.carrito);
     this.carritoSubscription = this.carritoService.carrito$.subscribe(

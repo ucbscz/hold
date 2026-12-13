@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Accesorio } from '../model/accesorio';
 import { environment } from '@shared/config';
 import { ApiResponse, extractApiValue } from '@shared/api';
@@ -9,9 +9,9 @@ import { AccesorioApiItem } from './accesorio-api-item';
   providedIn: 'root',
 })
 export class AccesoriosService {
-  private readonly apiUrl = environment.apiUrl + '/api/accesorios';
+  private readonly http = inject(HttpClient);
 
-  constructor(private readonly http: HttpClient) {}
+  private readonly apiUrl = environment.apiUrl + '/api/accesorios';
 
   obtenerAccesorios(): Observable<Accesorio[]> {
     return this.http.get<ApiResponse<AccesorioApiItem[]>>(this.apiUrl).pipe(
@@ -33,16 +33,7 @@ export class AccesoriosService {
   }
 
   crearAccesorio(accesorio: Accesorio) {
-    const envio = {
-      Nombre: accesorio.nombre,
-      Modelo: accesorio.modelo,
-      Tipo: accesorio.tipo,
-      Descripcion: accesorio.descripcion,
-      Precio: accesorio.precio,
-      UrlDataSheet: accesorio.url_data_sheet,
-      IdEquipo: accesorio.id_equipo,
-    };
-    return this.http.post<unknown>(this.apiUrl, envio);
+    return this.http.post<unknown>(this.apiUrl, this.cuerpo(accesorio));
   }
 
   eliminarAccesorio(id: number) {
@@ -50,8 +41,14 @@ export class AccesoriosService {
   }
 
   editarAccesorio(accesorio: Accesorio) {
-    const envio = {
+    return this.http.put<unknown>(`${this.apiUrl}/${accesorio.Id}`, {
       Id: accesorio.Id,
+      ...this.cuerpo(accesorio),
+    });
+  }
+
+  private cuerpo(accesorio: Accesorio) {
+    return {
       Nombre: accesorio.nombre,
       Modelo: accesorio.modelo,
       Tipo: accesorio.tipo,
@@ -60,6 +57,5 @@ export class AccesoriosService {
       UrlDataSheet: accesorio.url_data_sheet,
       IdEquipo: accesorio.id_equipo,
     };
-    return this.http.put<unknown>(`${this.apiUrl}/${accesorio.Id}`, envio);
   }
 }

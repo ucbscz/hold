@@ -1,7 +1,13 @@
 import { CommonModule } from '@angular/common';
 import { InspeccionEquipoComponent } from '@features/equipment-inspection';
-import { Component, OnDestroy, signal, WritableSignal } from '@angular/core';
-import { ValidatedFormsModule } from '@shared/lib/forms';
+import {
+  Component,
+  OnDestroy,
+  signal,
+  WritableSignal,
+  inject,
+} from '@angular/core';
+import { VALIDATED_FORMS } from '@shared/lib/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AvisoDisponibilidadService } from '@entities/availability';
@@ -10,7 +16,7 @@ import { GrupoEquipo, GrupoequipoService } from '@entities/equipment-group';
 import { CalendarioComponent } from '@features/availability-selector';
 import { ComentariosEquipoComponent } from '@features/equipment-comments';
 import { CarritoService } from '@features/cart';
-import { ImageCacheService } from '@shared/lib/image/image-cache.service';
+import { ImageCacheService } from '@shared/lib/image';
 import {
   EquipmentImagePlaceholderComponent,
   MostrarerrorComponent,
@@ -21,20 +27,25 @@ const FALLBACK_MAXIMUM_QUANTITY = 99;
 
 @Component({
   selector: 'app-objeto',
-  standalone: true,
   imports: [
     InspeccionEquipoComponent,
     CommonModule,
     MostrarerrorComponent,
     EquipmentImagePlaceholderComponent,
     CalendarioComponent,
-    ValidatedFormsModule,
+    VALIDATED_FORMS,
     ComentariosEquipoComponent,
   ],
   templateUrl: './objeto.component.html',
   styleUrl: './objeto.component.css',
 })
 export class ObjetoComponent implements OnDestroy {
+  private readonly route = inject(ActivatedRoute);
+  private readonly servicio = inject(GrupoequipoService);
+  private readonly carrito = inject(CarritoService);
+  private readonly avisoDisponibilidad = inject(AvisoDisponibilidadService);
+  private readonly imageCache = inject(ImageCacheService);
+
   readonly minimumCartQuantity = MINIMUM_CART_QUANTITY;
   id: string = '';
   producto: GrupoEquipo = new GrupoEquipo();
@@ -57,13 +68,7 @@ export class ObjetoComponent implements OnDestroy {
   avisoFecha: Date | null = null;
   avisoRegistrado = false;
   private readonly carritoSubscription: Subscription;
-  constructor(
-    private readonly route: ActivatedRoute,
-    private readonly servicio: GrupoequipoService,
-    private readonly carrito: CarritoService,
-    private readonly avisoDisponibilidad: AvisoDisponibilidadService,
-    private readonly imageCache: ImageCacheService,
-  ) {
+  constructor() {
     this.carritoSubscription = this.carrito.carrito$.subscribe(() => {
       if (!this.producto.id) return;
       const item = this.carrito.obtenerCarrito()[this.producto.id];

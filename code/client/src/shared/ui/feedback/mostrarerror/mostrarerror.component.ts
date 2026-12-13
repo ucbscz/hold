@@ -8,7 +8,6 @@ import {
 } from '@angular/core';
 @Component({
   selector: 'app-mostrarerror',
-  imports: [],
   templateUrl: './mostrarerror.component.html',
   styleUrl: './mostrarerror.component.css',
 })

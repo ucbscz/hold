@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Categorias } from '../model/categoria';
 import { environment } from '@shared/config';
 import { ApiResponse, extractApiValue } from '@shared/api';
@@ -9,8 +9,9 @@ import { CategoriaApiItem } from './categoria-api-item';
   providedIn: 'root',
 })
 export class CategoriaService {
+  private readonly http = inject(HttpClient);
+
   private readonly apiurl = environment.apiUrl + '/api/categorias';
-  constructor(private readonly http: HttpClient) {}
 
   obtenercategorias(): Observable<Categorias[]> {
     return this.http.get<ApiResponse<CategoriaApiItem[]>>(this.apiurl).pipe(

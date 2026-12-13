@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Muebles, MuebleService } from '@entities/furniture';
 import {
@@ -20,7 +20,6 @@ import { AuditPanelComponent } from '@entities/audit-log';
 import { MueblesFormularioComponent } from '../muebles-formulario/muebles-formulario.component';
 @Component({
   selector: 'app-muebles-tabla',
-  standalone: true,
   imports: [
     ColumnaOrdenableComponent,
     AdminTabsComponent,
@@ -43,6 +42,8 @@ import { MueblesFormularioComponent } from '../muebles-formulario/muebles-formul
   ],
 })
 export class MueblesTablaComponent extends TablaGestion implements OnInit {
+  private readonly muebleapi = inject(MuebleService);
+
   muebles: Muebles[] = [];
   mueblesFiltrados: Muebles[] = [];
   muebleSeleccionado: Muebles = new Muebles();
@@ -55,9 +56,6 @@ export class MueblesTablaComponent extends TablaGestion implements OnInit {
     'Gaveteros',
     'Dimensiones',
   ];
-  constructor(private readonly muebleapi: MuebleService) {
-    super();
-  }
   ngOnInit() {
     this.cargarMuebles();
   }

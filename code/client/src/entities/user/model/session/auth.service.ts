@@ -1,5 +1,5 @@
 import { HttpBackend, HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Usuario } from '../usuario';
 import { esRolGestion } from '../rol';
 import { environment } from '@shared/config';
@@ -21,12 +21,13 @@ interface SessionResponse {
   providedIn: 'root',
 })
 export class AuthService {
+  private readonly sessionStorage = inject(BrowserSessionStorageService);
+
   private readonly http: HttpClient;
 
-  constructor(
-    backend: HttpBackend,
-    private readonly sessionStorage: BrowserSessionStorageService,
-  ) {
+  constructor() {
+    const backend = inject(HttpBackend);
+
     this.http = new HttpClient(backend);
   }
 

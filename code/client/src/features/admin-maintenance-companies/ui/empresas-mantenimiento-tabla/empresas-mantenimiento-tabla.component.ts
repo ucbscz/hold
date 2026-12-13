@@ -1,5 +1,4 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   EmpresaMantenimiento,
@@ -21,12 +20,10 @@ import { AuditPanelComponent } from '@entities/audit-log';
 import { EmpresasMantenimientoFormularioComponent } from '../empresas-mantenimiento-formulario/empresas-mantenimiento-formulario.component';
 @Component({
   selector: 'app-empresas-mantenimiento-tabla',
-  standalone: true,
   imports: [
     ColumnaOrdenableComponent,
     AdminTabsComponent,
     StickyScrollDirective,
-    CommonModule,
     FormsModule,
     EmpresasMantenimientoFormularioComponent,
     AvisoEliminarComponent,
@@ -44,6 +41,8 @@ export class EmpresasMantenimientoTablaComponent
   extends TablaGestion
   implements OnInit
 {
+  private readonly empresaService = inject(EmpresamantenimientoService);
+
   empresas: EmpresaMantenimiento[] = [];
   empresascopia: EmpresaMantenimiento[] = [];
   empresaSeleccionada: EmpresaMantenimiento = new EmpresaMantenimiento();
@@ -53,9 +52,6 @@ export class EmpresasMantenimientoTablaComponent
     'Teléfono',
     'NIT',
   ];
-  constructor(private readonly empresaService: EmpresamantenimientoService) {
-    super();
-  }
   ngOnInit() {
     this.cargarEmpresas();
   }

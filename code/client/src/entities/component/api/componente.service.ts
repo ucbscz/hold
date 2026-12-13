@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Componente } from '../model/componente';
 import { environment } from '@shared/config';
 import { ApiResponse, extractApiValue } from '@shared/api';
@@ -9,20 +9,12 @@ import { ComponenteApiItem } from './componente-api-item';
   providedIn: 'root',
 })
 export class ComponenteService {
+  private readonly http = inject(HttpClient);
+
   private readonly apiUrl = environment.apiUrl + '/api/componentes';
-  constructor(private readonly http: HttpClient) {}
 
   crearComponente(componente: Componente) {
-    const envio = {
-      Nombre: componente.Nombre,
-      Modelo: componente.Modelo,
-      Tipo: componente.Tipo,
-      Descripcion: componente.Descripcion,
-      PrecioReferencia: componente.PrecioReferencia,
-      UrlDataSheet: componente.UrlDataSheet,
-      IdEquipo: componente.IdEquipo || 0,
-    };
-    return this.http.post<unknown>(this.apiUrl, envio);
+    return this.http.post<unknown>(this.apiUrl, this.cuerpo(componente));
   }
 
   obtenerComponentes(): Observable<Componente[]> {
@@ -45,8 +37,18 @@ export class ComponenteService {
   }
 
   actualizarComponente(componente: Componente) {
-    const envio = {
+    return this.http.put<unknown>(`${this.apiUrl}/${componente.Id}`, {
       Id: componente.Id,
+      ...this.cuerpo(componente),
+    });
+  }
+
+  eliminarComponente(id: number) {
+    return this.http.delete<unknown>(this.apiUrl + '/' + id);
+  }
+
+  private cuerpo(componente: Componente) {
+    return {
       Nombre: componente.Nombre,
       Modelo: componente.Modelo,
       Tipo: componente.Tipo,
@@ -55,10 +57,5 @@ export class ComponenteService {
       UrlDataSheet: componente.UrlDataSheet,
       IdEquipo: componente.IdEquipo || 0,
     };
-    return this.http.put<unknown>(`${this.apiUrl}/${componente.Id}`, envio);
-  }
-
-  eliminarComponente(id: number) {
-    return this.http.delete<unknown>(this.apiUrl + '/' + id);
   }
 }

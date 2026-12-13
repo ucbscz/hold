@@ -7,7 +7,7 @@ import {
   FormularioAdminMarcoComponent,
 } from '@shared/lib/admin-form';
 import { INVENTORY_LABELS } from '@shared/config';
-import { ValidatedFormsModule } from '@shared/lib/forms';
+import { VALIDATED_FORMS } from '@shared/lib/forms';
 import { CustomSelectComponent, OpcionSelect } from '@shared/ui';
 
 @Component({
@@ -15,7 +15,7 @@ import { CustomSelectComponent, OpcionSelect } from '@shared/ui';
   imports: [
     FormularioAdminMarcoComponent,
     FormularioAdminEnvioComponent,
-    ValidatedFormsModule,
+    VALIDATED_FORMS,
     CustomSelectComponent,
   ],
   templateUrl: './componentes-formulario.component.html',

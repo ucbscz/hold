@@ -6,7 +6,7 @@ import {
   FormularioAdminEnvioComponent,
   FormularioAdminMarcoComponent,
 } from '@shared/lib/admin-form';
-import { ValidatedFormsModule } from '@shared/lib/forms';
+import { VALIDATED_FORMS } from '@shared/lib/forms';
 import { CustomSelectComponent } from '@shared/ui';
 
 @Component({
@@ -14,7 +14,7 @@ import { CustomSelectComponent } from '@shared/ui';
   imports: [
     FormularioAdminMarcoComponent,
     FormularioAdminEnvioComponent,
-    ValidatedFormsModule,
+    VALIDATED_FORMS,
     CustomSelectComponent,
   ],
   templateUrl: './gaveteros-formulario.component.html',

@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { EmpresaMantenimiento } from '../model/empresa-mantenimiento';
 import { environment } from '@shared/config';
 import { ApiResponse, extractApiValue } from '@shared/api';
@@ -9,19 +9,12 @@ import { EmpresaMantenimientoApiItem } from './empresa-mantenimiento-api-item';
   providedIn: 'root',
 })
 export class EmpresamantenimientoService {
+  private readonly http = inject(HttpClient);
+
   private readonly apiUrl = environment.apiUrl + '/api/empresas';
-  constructor(private readonly http: HttpClient) {}
 
   crearEmpresaMantenimiento(empresa: EmpresaMantenimiento) {
-    const envio = {
-      NombreEmpresa: empresa.NombreEmpresa,
-      NombreResponsable: empresa.NombreResponsable,
-      ApellidoResponsable: empresa.ApellidoResponsable,
-      Telefono: empresa.Telefono,
-      Nit: empresa.Nit,
-      Direccion: empresa.Direccion,
-    };
-    return this.http.post<unknown>(this.apiUrl, envio);
+    return this.http.post<unknown>(this.apiUrl, this.cuerpo(empresa));
   }
 
   obtenerEmpresaMantenimiento(): Observable<EmpresaMantenimiento[]> {
@@ -43,8 +36,18 @@ export class EmpresamantenimientoService {
   }
 
   actualizarEmpresaMantenimiento(empresa: EmpresaMantenimiento) {
-    const envio = {
+    return this.http.put<unknown>(`${this.apiUrl}/${empresa.Id}`, {
       Id: empresa.Id,
+      ...this.cuerpo(empresa),
+    });
+  }
+
+  eliminarEmpresaMantenimiento(id: number) {
+    return this.http.delete<unknown>(`${this.apiUrl}/${id}`);
+  }
+
+  private cuerpo(empresa: EmpresaMantenimiento) {
+    return {
       NombreEmpresa: empresa.NombreEmpresa,
       NombreResponsable: empresa.NombreResponsable,
       ApellidoResponsable: empresa.ApellidoResponsable,
@@ -52,10 +55,5 @@ export class EmpresamantenimientoService {
       Nit: empresa.Nit,
       Direccion: empresa.Direccion,
     };
-    return this.http.put<unknown>(`${this.apiUrl}/${empresa.Id}`, envio);
-  }
-
-  eliminarEmpresaMantenimiento(id: number) {
-    return this.http.delete<unknown>(`${this.apiUrl}/${id}`);
   }
 }

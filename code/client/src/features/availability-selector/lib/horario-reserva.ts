@@ -30,7 +30,7 @@ export function limiteHoraInicio(
   );
 }
 
-export function inicioDelSiguienteDia(config: Config, fecha: Date): Date {
+function inicioDelSiguienteDia(config: Config, fecha: Date): Date {
   const siguiente = new Date(fecha);
   for (let intento = 0; intento < 374; intento++) {
     siguiente.setDate(siguiente.getDate() + 1);

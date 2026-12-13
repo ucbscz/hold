@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { environment } from '@shared/config';
 import { Observable } from 'rxjs';
 
@@ -7,9 +7,9 @@ import { Observable } from 'rxjs';
   providedIn: 'root',
 })
 export class AvisoDisponibilidadService {
-  private readonly url = environment.apiUrl + '/api/avisos';
+  private readonly http = inject(HttpClient);
 
-  constructor(private readonly http: HttpClient) {}
+  private readonly url = environment.apiUrl + '/api/avisos';
 
   registrar(idGrupoEquipo: number, fecha: Date): Observable<unknown> {
     return this.http.post<unknown>(this.url, {

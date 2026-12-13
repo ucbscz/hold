@@ -1,10 +1,9 @@
-import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-buscador',
-  imports: [FormsModule, CommonModule],
+  imports: [FormsModule],
   templateUrl: './buscador.component.html',
   styleUrl: './buscador.component.css',
 })

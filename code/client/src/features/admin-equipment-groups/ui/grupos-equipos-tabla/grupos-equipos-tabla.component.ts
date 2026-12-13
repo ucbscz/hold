@@ -1,5 +1,4 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Categorias, CategoriaService } from '@entities/category';
 import { GrupoEquipo, GrupoequipoService } from '@entities/equipment-group';
@@ -21,12 +20,10 @@ import { AuditPanelComponent } from '@entities/audit-log';
 import { GruposEquiposFormularioComponent } from '../grupos-equipos-formulario/grupos-equipos-formulario.component';
 @Component({
   selector: 'app-grupos-equipos-tabla',
-  standalone: true,
   imports: [
     ColumnaOrdenableComponent,
     AdminTabsComponent,
     StickyScrollDirective,
-    CommonModule,
     FormsModule,
     ReactiveFormsModule,
     GruposEquiposFormularioComponent,
@@ -47,6 +44,9 @@ export class GruposEquiposTablaComponent
   extends TablaGestion
   implements OnInit
 {
+  private readonly grupoequipoapi = inject(GrupoequipoService);
+  private categoriasAPI = inject(CategoriaService);
+
   gruposEquipos: GrupoEquipo[] = [];
   gruposEquiposFiltrados: GrupoEquipo[] = [];
   categorias: string[] = [];
@@ -61,12 +61,6 @@ export class GruposEquiposTablaComponent
     'Préstamo máximo',
     'Descripción',
   ];
-  constructor(
-    private readonly grupoequipoapi: GrupoequipoService,
-    private categoriasAPI: CategoriaService,
-  ) {
-    super();
-  }
   ngOnInit() {
     this.cargarGruposEquipos();
     this.obtenerCategorias();

@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { PrestamoDto } from '../model/prestamo';
 import type { Carrito } from '@entities/cart/@x/loan';
 import { environment } from '@shared/config';
@@ -18,8 +18,9 @@ import { PrestamoApiItem } from './prestamo-api-item';
   providedIn: 'root',
 })
 export class PrestamosAPIService {
+  private readonly http = inject(HttpClient);
+
   private readonly url = environment.apiUrl + '/api/prestamos';
-  constructor(private readonly http: HttpClient) {}
 
   private mapearPrestamo(item: PrestamoApiItem): PrestamoDto {
     return {

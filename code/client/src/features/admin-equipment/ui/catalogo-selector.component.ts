@@ -1,11 +1,10 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CatalogoInventarioService, Equipos } from '@entities/equipment';
 import { CustomSelectComponent, OpcionSelect } from '@shared/ui';
 
 @Component({
   selector: 'app-catalogo-selector',
-  standalone: true,
   imports: [FormsModule, CustomSelectComponent],
   template: `
     <div class="form-group">
@@ -35,11 +34,12 @@ import { CustomSelectComponent, OpcionSelect } from '@shared/ui';
   ],
 })
 export class CatalogoSelectorComponent implements OnInit {
+  private readonly api = inject(CatalogoInventarioService);
+
   @Input({ required: true }) equipo!: Equipos;
   ambientes: OpcionSelect[] = [];
   procedencias: OpcionSelect[] = [];
   error = '';
-  constructor(private readonly api: CatalogoInventarioService) {}
   ngOnInit() {
     for (const tipo of ['ambientes', 'procedencias'] as const)
       this.api.listar(tipo).subscribe({

@@ -1,10 +1,7 @@
-import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 
 @Component({
   selector: 'app-table-pagination',
-  standalone: true,
-  imports: [CommonModule],
   template: `
     @if (totalItems > pageSize) {
       <nav class="table-pagination" aria-label="Paginación de tabla">

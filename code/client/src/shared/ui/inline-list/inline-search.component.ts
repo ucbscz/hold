@@ -4,7 +4,6 @@ import { INLINE_SEARCH_STYLES } from './inline-search.styles';
 
 @Component({
   selector: 'app-inline-search',
-  standalone: true,
   imports: [FormsModule],
   template: `
     <div class="audit-search-wrap">

@@ -6,6 +6,7 @@ import {
   HostListener,
   signal,
   WritableSignal,
+  inject,
 } from '@angular/core';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { Notificacion, NotificacionStoreService } from '@entities/notification';
@@ -21,12 +22,18 @@ import { filter, Observable } from 'rxjs';
 import { UsuarioPrevioComponent } from './usuario-previo/usuario-previo.component';
 @Component({
   selector: 'app-navbar',
-  standalone: true,
   imports: [RouterModule, CommonModule, DatePipe, UsuarioPrevioComponent],
   templateUrl: './navbar.component.html',
   styleUrls: ['./navbar.component.css'],
 })
 export class NavbarComponent {
+  private readonly carrito = inject(CarritoService);
+  private readonly router = inject(Router);
+  private readonly usuario = inject(UsuarioService);
+  private readonly location = inject(Location);
+  private readonly sidebarService = inject(SidebarService);
+  readonly notifStore = inject(NotificacionStoreService);
+
   protected readonly marca = BRAND;
   showUserMenu: WritableSignal<boolean> = signal(false);
   showNotifications: WritableSignal<boolean> = signal(false);
@@ -40,14 +47,7 @@ export class NavbarComponent {
   showProfile: WritableSignal<boolean> = signal(false);
   readonly totalProductos$: Observable<number>;
 
-  constructor(
-    private readonly carrito: CarritoService,
-    private readonly router: Router,
-    private readonly usuario: UsuarioService,
-    private readonly location: Location,
-    private readonly sidebarService: SidebarService,
-    readonly notifStore: NotificacionStoreService,
-  ) {
+  constructor() {
     this.totalProductos$ = this.carrito.total$;
     this.updateButtonVisibility(this.router.url);
     this.notifStore.iniciarPolling();

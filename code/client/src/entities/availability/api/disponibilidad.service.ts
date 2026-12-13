@@ -1,5 +1,5 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { CONSULTA_SIN_CAMBIOS } from '@shared/api';
 import { environment } from '@shared/config';
 import { finalize, forkJoin, map, Observable, of, shareReplay } from 'rxjs';
@@ -20,14 +20,14 @@ interface DisponibilidadDiaApiItem {
   providedIn: 'root',
 })
 export class DisponibilidadService {
+  private readonly http = inject(HttpClient);
+
   private static readonly MAX_GROUPS_PER_REQUEST = 100;
   private readonly url = environment.apiUrl + '/api/carrito/disponibilidad';
   private readonly solicitudesEnCurso = new Map<
     string,
     Observable<Disponibilidad[]>
   >();
-
-  constructor(private readonly http: HttpClient) {}
   private mapear(item: DisponibilidadApiItem): Disponibilidad {
     return {
       Fecha: item.Fecha ? new Date(item.Fecha) : null,
@@ -98,15 +98,12 @@ export class DisponibilidadService {
         { context: this.consulta() },
       )
       .pipe(
-        map((response) => {
-          const data = Array.isArray(response)
-            ? response
-            : (response.Value ?? response.value ?? response.data ?? []);
-          return data.map((item) => ({
+        map((response) =>
+          listaDe(response).map((item) => ({
             Fecha: this.fechaLocal(item.Fecha),
             Disponible: item.Disponible,
-          }));
-        }),
+          })),
+        ),
       );
   }
 
@@ -135,12 +132,7 @@ export class DisponibilidadService {
         { context: this.consulta() },
       )
       .pipe(
-        map((response) => {
-          const data = Array.isArray(response)
-            ? response
-            : (response.Value ?? response.value ?? response.data ?? []);
-          return data.map((item) => this.mapear(item));
-        }),
+        map((response) => listaDe(response).map((item) => this.mapear(item))),
       );
   }
 
@@ -151,4 +143,12 @@ export class DisponibilidadService {
     }
     return lotes;
   }
+}
+
+function listaDe<T>(
+  response: T[] | { Value?: T[]; value?: T[]; data?: T[] },
+): T[] {
+  return Array.isArray(response)
+    ? response
+    : (response.Value ?? response.value ?? response.data ?? []);
 }

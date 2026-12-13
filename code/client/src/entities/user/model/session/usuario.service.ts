@@ -1,5 +1,5 @@
 import { esRolGestion } from '../rol';
-import { Injectable, signal, WritableSignal } from '@angular/core';
+import { Injectable, signal, WritableSignal, inject } from '@angular/core';
 import { parseJsonResult } from '@shared/lib/result';
 import {
   BrowserSessionStorageService,
@@ -11,11 +11,13 @@ import { Usuario } from '../usuario';
   providedIn: 'root',
 })
 export class UsuarioService {
+  private readonly sessionStorage = inject(BrowserSessionStorageService);
+
   private readonly usuarioSignal: WritableSignal<Usuario> = signal(
     new Usuario(),
   );
 
-  constructor(private readonly sessionStorage: BrowserSessionStorageService) {
+  constructor() {
     const storedJson = this.sessionStorage.getItem(SESSION_STORAGE_KEYS.user);
 
     if (!storedJson) return;

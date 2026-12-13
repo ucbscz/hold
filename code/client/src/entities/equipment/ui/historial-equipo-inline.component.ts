@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HistorialEquipoDto } from '../model/historial-equipo';
 import {
@@ -20,7 +20,6 @@ import { EquipoService } from '../api/equipo.service';
 
 @Component({
   selector: 'app-historial-equipo-inline',
-  standalone: true,
   imports: [
     DatePipe,
     FormsModule,
@@ -215,6 +214,8 @@ import { EquipoService } from '../api/equipo.service';
   ],
 })
 export class HistorialEquipoInlineComponent extends InlineListComponent<HistorialEquipoDto> {
+  private readonly api = inject(EquipoService);
+
   @Input() equipoId!: number;
   @Output() observacionClick = new EventEmitter<string>();
   filtroEstado = '';
@@ -225,10 +226,6 @@ export class HistorialEquipoInlineComponent extends InlineListComponent<Historia
   protected readonly estadoOpciones = ESTADO_PRESTAMO_FILTRO_OPCIONES;
   protected readonly estadoEquipoLabel = estadoEquipoLabel;
   protected readonly estadoEquipoCssClass = estadoEquipoCssClass;
-
-  constructor(private readonly api: EquipoService) {
-    super();
-  }
 
   override get itemsFiltrados(): HistorialEquipoDto[] {
     const desde = this.fechaDesde ? new Date(this.fechaDesde) : null;

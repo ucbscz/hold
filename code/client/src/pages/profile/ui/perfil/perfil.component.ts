@@ -1,22 +1,26 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit, signal, WritableSignal } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  signal,
+  WritableSignal,
+  inject,
+} from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { Usuario, UsuarioService, UsuarioServiceAPI } from '@entities/user';
 import { EditarComponent } from '@features/profile-edit';
 @Component({
   selector: 'app-perfil',
-  standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, EditarComponent],
+  imports: [ReactiveFormsModule, EditarComponent],
   templateUrl: './perfil.component.html',
   styleUrls: ['./perfil.component.css'],
 })
 export class PerfilComponent implements OnInit {
+  private readonly usuarioS = inject(UsuarioService);
+  private readonly usuarioApi = inject(UsuarioServiceAPI);
+
   editar: WritableSignal<boolean> = signal(false);
   usuario: Usuario = new Usuario();
-  constructor(
-    private readonly usuarioS: UsuarioService,
-    private readonly usuarioApi: UsuarioServiceAPI,
-  ) {
+  constructor() {
     this.usuario = this.usuarioS.obtenerUsuario();
   }
   ngOnInit(): void {

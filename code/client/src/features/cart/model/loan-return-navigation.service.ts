@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   BrowserSessionStorageService,
@@ -11,10 +11,8 @@ const PUBLIC_ACCESS_PATHS = new Set(['/login', '/registro']);
 
 @Injectable({ providedIn: 'root' })
 export class LoanReturnNavigationService {
-  constructor(
-    private readonly sessionStorage: BrowserSessionStorageService,
-    private readonly router: Router,
-  ) {}
+  private readonly sessionStorage = inject(BrowserSessionStorageService);
+  private readonly router = inject(Router);
 
   track(url: string): void {
     if (!this.isValidReturnUrl(url)) return;

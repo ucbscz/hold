@@ -8,7 +8,6 @@ import {
 import { StickyScrollDirective } from './sticky-scroll.directive';
 
 @Component({
-  standalone: true,
   imports: [StickyScrollDirective],
   template: `
     <div class="table-container" appStickyScroll>

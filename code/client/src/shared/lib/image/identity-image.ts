@@ -2,7 +2,7 @@ const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const MAX_DATA_URL_LENGTH = 650000;
 
-export async function processIdentityImage(file: File): Promise<string> {
+async function processIdentityImage(file: File): Promise<string> {
   if (!ALLOWED_IMAGE_TYPES.includes(file.type) || file.size > MAX_FILE_SIZE) {
     throw new Error('Selecciona una imagen JPG, PNG o WebP de hasta 5 MB.');
   }
@@ -24,6 +24,26 @@ export async function processIdentityImage(file: File): Promise<string> {
   } finally {
     bitmap.close();
   }
+}
+
+export async function readIdentityImage(event: Event): Promise<string | null> {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return null;
+
+  try {
+    return await processIdentityImage(file);
+  } catch (error) {
+    input.value = '';
+    throw error;
+  }
+}
+
+export function imageErrorMessage(
+  error: unknown,
+  fallback = 'No se pudo leer la imagen.',
+): string {
+  return error instanceof Error ? error.message : fallback;
 }
 
 export function identityDataUrlToBase64(

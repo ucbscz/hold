@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import {
   Component,
   OnInit,
@@ -39,12 +38,10 @@ import { AuditPanelComponent } from '@entities/audit-log';
 import { UsuariosFormularioComponent } from '../usuarios-formulario/usuarios-formulario.component';
 @Component({
   selector: 'app-usuarios-tabla',
-  standalone: true,
   imports: [
     ColumnaOrdenableComponent,
     AdminTabsComponent,
     StickyScrollDirective,
-    CommonModule,
     NombreRolPipe,
     FormsModule,
     UsuariosFormularioComponent,
@@ -63,6 +60,9 @@ import { UsuariosFormularioComponent } from '../usuarios-formulario/usuarios-for
   ],
 })
 export class UsuariosTablaComponent extends Tabla implements OnInit {
+  private readonly usuarioapi = inject(UsuarioServiceAPI);
+  private carrerasAPI = inject(CarreraService);
+
   private readonly toast = inject(ToastService);
   readonly esRoot =
     inject(UsuarioService).obtenerUsuario().rol?.toLowerCase() ===
@@ -117,12 +117,6 @@ export class UsuariosTablaComponent extends Tabla implements OnInit {
     'Referencia',
     'Tel. Referencia',
   ];
-  constructor(
-    private readonly usuarioapi: UsuarioServiceAPI,
-    private carrerasAPI: CarreraService,
-  ) {
-    super();
-  }
   ngOnInit() {
     this.cargarUsuarios();
     this.cargarCarreras();

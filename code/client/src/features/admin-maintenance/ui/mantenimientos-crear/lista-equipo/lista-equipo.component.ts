@@ -1,6 +1,12 @@
 import { INVENTORY_LABELS } from '@shared/config';
 import { CommonModule } from '@angular/common';
-import { Component, Input, signal, WritableSignal } from '@angular/core';
+import {
+  Component,
+  Input,
+  signal,
+  WritableSignal,
+  inject,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Equipos, EquipoService } from '@entities/equipment';
 import {
@@ -29,6 +35,9 @@ import { MantenimientosServiceEquipos } from '../../../model/mantenimientos-equi
   styleUrl: './lista-equipo.component.css',
 })
 export class ListaEquipoComponent extends Tabla {
+  private readonly equiposapi = inject(EquipoService);
+  mantenimientoequipos = inject(MantenimientosServiceEquipos);
+
   @Input() agregarequipo: WritableSignal<boolean> = signal(true);
   equipos: Equipos[] = [];
   equiposcopia: Equipos[] = [];
@@ -47,13 +56,6 @@ export class ListaEquipoComponent extends Tabla {
 
   get equiposDisponibles(): Equipos[] {
     return this.equipos.filter((equipo) => !this.equipoYaSeleccionado(equipo));
-  }
-
-  constructor(
-    private readonly equiposapi: EquipoService,
-    public mantenimientoequipos: MantenimientosServiceEquipos,
-  ) {
-    super();
   }
   ngOnInit() {
     this.cargarEquipos();

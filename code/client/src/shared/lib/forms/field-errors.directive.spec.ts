@@ -3,10 +3,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NgForm } from '@angular/forms';
 import { withDefaultTestingProviders } from '@shared/lib/testing';
 import { CustomSelectComponent } from '@shared/ui';
-import { ValidatedFormsModule } from './validated-forms.module';
+import { VALIDATED_FORMS } from './validated-forms';
 
 @Component({
-  imports: [ValidatedFormsModule, CustomSelectComponent],
+  imports: [VALIDATED_FORMS, CustomSelectComponent],
   template: `<form #form="ngForm">
     <input
       name="nombre"

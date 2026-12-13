@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import {
   Component,
   EventEmitter,
@@ -6,15 +5,17 @@ import {
   Output,
   signal,
   WritableSignal,
+  inject,
 } from '@angular/core';
-import { ValidatedFormsModule } from '@shared/lib/forms';
+import { VALIDATED_FORMS } from '@shared/lib/forms';
 import { Usuario, UsuarioService, UsuarioServiceAPI } from '@entities/user';
 import { extractErrorMessage } from '@shared/lib/error';
 import {
   identityBase64ToDataUrl,
   identityDataUrlToBase64,
-  processIdentityImage,
-} from '@shared/lib/image/identity-image';
+  imageErrorMessage,
+  readIdentityImage,
+} from '@shared/lib/image';
 import {
   FirmaComponent,
   MostrarerrorComponent,
@@ -24,16 +25,15 @@ import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-editar',
-  imports: [
-    CommonModule,
-    ValidatedFormsModule,
-    MostrarerrorComponent,
-    FirmaComponent,
-  ],
+  imports: [VALIDATED_FORMS, MostrarerrorComponent, FirmaComponent],
   templateUrl: './editar.component.html',
   styleUrl: './editar.component.css',
 })
 export class EditarComponent {
+  private readonly usuarioApi = inject(UsuarioServiceAPI);
+  private readonly usuarioStore = inject(UsuarioService);
+  private readonly toast = inject(ToastService);
+
   @Input() botoneditar: WritableSignal<boolean> = signal(true);
   @Input() usuario: Usuario = new Usuario();
   @Output() guardado = new EventEmitter<Usuario>();
@@ -50,12 +50,6 @@ export class EditarComponent {
   firmaPreview = '';
   clickfirma: WritableSignal<boolean> = signal(false);
   mostrarContrasena = false;
-
-  constructor(
-    private readonly usuarioApi: UsuarioServiceAPI,
-    private readonly usuarioStore: UsuarioService,
-    private readonly toast: ToastService,
-  ) {}
   ngOnInit() {
     this.localUsuario = { ...this.usuario };
     this.fotoPerfilPreview = identityBase64ToDataUrl(
@@ -101,12 +95,10 @@ export class EditarComponent {
   }
 
   async cargarCarnet(event: Event, cara: 'frente' | 'atras'): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
     this.procesandoCarnet = true;
     try {
-      const dataUrl = await processIdentityImage(file);
+      const dataUrl = await readIdentityImage(event);
+      if (!dataUrl) return;
       const base64 = identityDataUrlToBase64(dataUrl);
       if (cara === 'frente') {
         this.carnetFrentePreview = dataUrl;
@@ -116,29 +108,23 @@ export class EditarComponent {
         this.localUsuario.imagen_atras_carnet = base64;
       }
     } catch (error) {
-      this.mensajeerror =
-        error instanceof Error ? error.message : 'No se pudo leer la imagen.';
+      this.mensajeerror = imageErrorMessage(error);
       this.error.set(true);
-      input.value = '';
     } finally {
       this.procesandoCarnet = false;
     }
   }
 
   async cargarFotoPerfil(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
     this.procesandoFoto = true;
     try {
-      const dataUrl = await processIdentityImage(file);
+      const dataUrl = await readIdentityImage(event);
+      if (!dataUrl) return;
       this.fotoPerfilPreview = dataUrl;
       this.localUsuario.imagen_perfil = identityDataUrlToBase64(dataUrl);
     } catch (error) {
-      this.mensajeerror =
-        error instanceof Error ? error.message : 'No se pudo leer la imagen.';
+      this.mensajeerror = imageErrorMessage(error);
       this.error.set(true);
-      input.value = '';
     } finally {
       this.procesandoFoto = false;
     }

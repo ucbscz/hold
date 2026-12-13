@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import {
   Component,
   ElementRef,
@@ -8,6 +7,7 @@ import {
   signal,
   ViewChild,
   WritableSignal,
+  inject,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Categorias, CategoriaService } from '@entities/category';
@@ -18,17 +18,14 @@ import { ListaObjetosComponent } from '@widgets/equipment-catalog';
 
 @Component({
   selector: 'app-pantalla-main',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ListaObjetosComponent,
-    FormsModule,
-    MostrarerrorComponent,
-  ],
+  imports: [ListaObjetosComponent, FormsModule, MostrarerrorComponent],
   templateUrl: './pantalla-main.component.html',
   styleUrl: './pantalla-main.component.css',
 })
 export class PantallaMainComponent implements OnInit, OnDestroy {
+  private readonly categorias = inject(CategoriaService);
+  private readonly filtrosService = inject(FiltrosService);
+
   @ViewChild('searchContainer')
   private searchContainer?: ElementRef<HTMLElement>;
 
@@ -39,11 +36,6 @@ export class PantallaMainComponent implements OnInit, OnDestroy {
   items: Categorias[] = [];
   error: WritableSignal<boolean> = signal(false);
   mensajeerror = '';
-
-  constructor(
-    private readonly categorias: CategoriaService,
-    private readonly filtrosService: FiltrosService,
-  ) {}
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {

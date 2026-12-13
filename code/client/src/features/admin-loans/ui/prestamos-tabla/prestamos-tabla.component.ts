@@ -68,7 +68,6 @@ import {
 
 @Component({
   selector: 'app-prestamos-tabla',
-  standalone: true,
   imports: [
     ColumnaOrdenableComponent,
     AdminTabsComponent,

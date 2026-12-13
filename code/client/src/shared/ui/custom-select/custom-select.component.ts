@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
@@ -13,14 +12,13 @@ import {
   NgZone,
   OnDestroy,
   ViewChild,
+  inject,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { OpcionSelect } from './opcion-select';
 
 @Component({
   selector: 'app-custom-select',
-  standalone: true,
-  imports: [CommonModule],
   templateUrl: './custom-select.component.html',
   styleUrl: './custom-select.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,6 +33,10 @@ import { OpcionSelect } from './opcion-select';
 export class CustomSelectComponent
   implements ControlValueAccessor, AfterViewInit, OnDestroy
 {
+  private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly ngZone = inject(NgZone);
+
   @ViewChild('menu', { static: true })
   private menuRef!: ElementRef<HTMLElement>;
 
@@ -96,12 +98,6 @@ export class CustomSelectComponent
     this.programarPosicionMenu(true);
   };
   private readonly onViewportResize = () => this.programarPosicionMenu(true);
-
-  constructor(
-    private readonly elementRef: ElementRef<HTMLElement>,
-    private readonly changeDetector: ChangeDetectorRef,
-    private readonly ngZone: NgZone,
-  ) {}
 
   ngAfterViewInit(): void {
     const container =

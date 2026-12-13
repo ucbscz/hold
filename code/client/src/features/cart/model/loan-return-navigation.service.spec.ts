@@ -1,3 +1,4 @@
+import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { BrowserSessionStorageService } from '@shared/lib/session';
 import { LoanReturnNavigationService } from './loan-return-navigation.service';
@@ -19,7 +20,13 @@ describe('LoanReturnNavigationService', () => {
     storage.removeItem.and.callFake((key) => values.delete(key));
     router = jasmine.createSpyObj<Router>('Router', ['navigateByUrl']);
     router.navigateByUrl.and.resolveTo(true);
-    service = new LoanReturnNavigationService(storage, router);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: BrowserSessionStorageService, useValue: storage },
+        { provide: Router, useValue: router },
+      ],
+    });
+    service = TestBed.inject(LoanReturnNavigationService);
   });
 
   it('returns to the last page outside the loan flow', async () => {

@@ -16,7 +16,7 @@ import {
   ComentarioEquipoOrden,
   GrupoequipoService,
 } from '@entities/equipment-group';
-import { ValidatedFormsModule } from '@shared/lib/forms';
+import { VALIDATED_FORMS } from '@shared/lib/forms';
 import { CustomSelectComponent, OpcionSelect } from '@shared/ui';
 import {
   actualizarComentario,
@@ -29,8 +29,7 @@ const MAX_COMMENT_LENGTH = 1024;
 
 @Component({
   selector: 'app-comentarios-equipo',
-  standalone: true,
-  imports: [CommonModule, ValidatedFormsModule, CustomSelectComponent],
+  imports: [CommonModule, VALIDATED_FORMS, CustomSelectComponent],
   templateUrl: './comentarios-equipo.component.html',
   styleUrl: './comentarios-equipo.component.css',
 })

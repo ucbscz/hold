@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { GaveteroService } from '../api/gavetero.service';
 import { GaveteroInlineItem } from '../model/gavetero-inline-item';
@@ -10,7 +10,6 @@ import {
 
 @Component({
   selector: 'app-gaveteros-inline',
-  standalone: true,
   imports: [InlineSearchComponent],
   template: `
     <div class="inline-panel">
@@ -51,11 +50,9 @@ import {
   styles: [INLINE_SEARCH_STYLES],
 })
 export class GaveterosInlineComponent extends InlineListComponent<GaveteroInlineItem> {
-  @Input() muebleId!: number;
+  private readonly api = inject(GaveteroService);
 
-  constructor(private readonly api: GaveteroService) {
-    super();
-  }
+  @Input() muebleId!: number;
 
   protected cargar(): Observable<GaveteroInlineItem[]> {
     return this.api.obtenerGaveterosPorMueble(this.muebleId);

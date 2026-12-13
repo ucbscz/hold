@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { AuditLogDto } from '../model/audit-log';
 import { environment } from '@shared/config';
 import { ApiResponse, extractApiValue } from '@shared/api';
@@ -8,9 +8,9 @@ import { AuditLogApiItem } from './audit-log-api-item';
 
 @Injectable({ providedIn: 'root' })
 export class AuditLogApiService {
-  private readonly url = `${environment.apiUrl}/api/auditoria`;
+  private readonly http = inject(HttpClient);
 
-  constructor(private readonly http: HttpClient) {}
+  private readonly url = `${environment.apiUrl}/api/auditoria`;
 
   getAuditLog(
     entidad?: string,

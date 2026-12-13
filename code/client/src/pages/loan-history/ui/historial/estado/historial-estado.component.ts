@@ -6,6 +6,7 @@ import {
   signal,
   SimpleChanges,
   WritableSignal,
+  inject,
 } from '@angular/core';
 import {
   PrestamoDto,
@@ -26,7 +27,6 @@ import {
 
 @Component({
   selector: 'app-historial-estado',
-  standalone: true,
   imports: [
     CommonModule,
     RecursosPrestamoComponent,
@@ -40,14 +40,20 @@ import {
   styleUrl: '../historial-list.shared.css',
 })
 export class HistorialEstadoComponent extends HistorialBase implements OnInit {
+  protected override prestamoApi: PrestamosAPIService;
+  protected override usuario: UsuarioService;
+
   @Input({ required: true }) estado = '';
   avisocancelar: WritableSignal<boolean> = signal(false);
 
-  constructor(
-    protected override prestamoApi: PrestamosAPIService,
-    protected override usuario: UsuarioService,
-  ) {
+  constructor() {
+    const prestamoApi = inject(PrestamosAPIService);
+    const usuario = inject(UsuarioService);
+
     super(prestamoApi, usuario);
+
+    this.prestamoApi = prestamoApi;
+    this.usuario = usuario;
   }
 
   get vacio(): HistorialVacio {

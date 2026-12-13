@@ -6,6 +6,7 @@ import {
   OnChanges,
   OnDestroy,
   SimpleChanges,
+  inject,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuditLogDto } from '../../model/audit-log';
@@ -46,7 +47,6 @@ const INTERVALO_ACTUALIZACION_MS = 30000;
 
 @Component({
   selector: 'app-audit-panel',
-  standalone: true,
   imports: [
     ColumnaOrdenableComponent,
     CommonModule,
@@ -61,6 +61,8 @@ const INTERVALO_ACTUALIZACION_MS = 30000;
   styleUrl: './audit-panel.component.css',
 })
 export class AuditPanelComponent implements OnChanges, OnDestroy {
+  private readonly auditService = inject(AuditLogApiService);
+
   protected readonly etiquetas = INVENTORY_LABELS;
   @Input() entidad!: string;
   @Input() refreshTrigger: number = 0;
@@ -89,7 +91,6 @@ export class AuditPanelComponent implements OnChanges, OnDestroy {
       ACCIONES_POR_ENTIDAD[this.entidad] ?? ['Crear', 'Editar', 'Eliminar']
     );
   }
-  constructor(private readonly auditService: AuditLogApiService) {}
 
   ngOnChanges(changes: SimpleChanges) {
     if (changes['entidad']) this.actualizarOpcionesAccion();

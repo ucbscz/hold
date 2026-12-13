@@ -7,7 +7,7 @@ import {
   FormularioAdminMarcoComponent,
 } from '@shared/lib/admin-form';
 import { extractErrorMessage } from '@shared/lib/error';
-import { ValidatedFormsModule } from '@shared/lib/forms';
+import { VALIDATED_FORMS } from '@shared/lib/forms';
 import { CustomSelectComponent, OpcionSelect } from '@shared/ui';
 import { finalize } from 'rxjs';
 
@@ -16,7 +16,7 @@ import { finalize } from 'rxjs';
   imports: [
     FormularioAdminMarcoComponent,
     FormularioAdminEnvioComponent,
-    ValidatedFormsModule,
+    VALIDATED_FORMS,
     CustomSelectComponent,
   ],
   templateUrl: './grupos-equipos-formulario.component.html',

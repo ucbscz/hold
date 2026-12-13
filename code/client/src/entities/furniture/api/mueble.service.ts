@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Muebles } from '../model/mueble';
 import { environment } from '@shared/config';
 import { ApiResponse, extractApiValue } from '@shared/api';
@@ -9,8 +9,9 @@ import { MuebleApiItem } from './mueble-api-item';
   providedIn: 'root',
 })
 export class MuebleService {
+  private readonly http = inject(HttpClient);
+
   private readonly apiUrl = environment.apiUrl + '/api/muebles';
-  constructor(private readonly http: HttpClient) {}
 
   crearMueble(mueble: Muebles) {
     return this.http.post<unknown>(this.apiUrl, this.cuerpo(mueble));

@@ -15,7 +15,6 @@ let nextErrorId = 0;
 
 @Directive({
   selector: '[ngModel],[formControl],[formControlName]',
-  standalone: true,
 })
 export class FieldErrorsDirective implements AfterViewInit, OnDestroy {
   @Input() fieldErrors = true;

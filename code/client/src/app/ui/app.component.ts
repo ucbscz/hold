@@ -1,5 +1,4 @@
-import { CommonModule } from '@angular/common';
-import { Component, signal, WritableSignal } from '@angular/core';
+import { Component, signal, WritableSignal, inject } from '@angular/core';
 import {
   NavigationCancel,
   NavigationEnd,
@@ -20,24 +19,22 @@ import { NavbarComponent } from '@widgets/navigation';
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
-  standalone: true,
   imports: [
     NavbarComponent,
     RouterOutlet,
     PantallaCargaComponent,
     AvisoExitoComponent,
     MostrarerrorComponent,
-    CommonModule,
   ],
 })
 export class AppComponent {
+  private readonly router = inject(Router);
+  private readonly loanReturnNavigation = inject(LoanReturnNavigationService);
+  readonly toast = inject(ToastService);
+
   cargando: WritableSignal<boolean> = signal(false);
 
-  constructor(
-    private readonly router: Router,
-    private readonly loanReturnNavigation: LoanReturnNavigationService,
-    readonly toast: ToastService,
-  ) {
+  constructor() {
     this.router.events.subscribe((event) => {
       if (event instanceof NavigationStart) {
         this.cargando.set(true);

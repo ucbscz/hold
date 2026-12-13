@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { environment } from '@shared/config';
 import { ApiResponse, extractApiValue } from '@shared/api';
 import { map, Observable } from 'rxjs';
@@ -9,9 +9,9 @@ import { Notificacion } from '../model/notificacion.model';
   providedIn: 'root',
 })
 export class NotificacionApiService {
-  private readonly url = environment.apiUrl + '/api/notificaciones';
+  private readonly http = inject(HttpClient);
 
-  constructor(private readonly http: HttpClient) {}
+  private readonly url = environment.apiUrl + '/api/notificaciones';
 
   obtenerNotificaciones(): Observable<Notificacion[]> {
     return this.http

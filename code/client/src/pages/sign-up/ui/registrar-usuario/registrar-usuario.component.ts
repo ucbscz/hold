@@ -1,7 +1,7 @@
 import { EXTERNAL_SERVICES } from '@shared/config';
 import { INSTITUTIONAL_EMAIL } from '@shared/lib/forms';
-import { CommonModule } from '@angular/common';
-import { Component, signal } from '@angular/core';
+
+import { Component, signal, inject } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Carrera, CarreraService } from '@entities/career';
@@ -9,8 +9,9 @@ import { Usuario, UsuarioServiceAPI } from '@entities/user';
 import { extractErrorMessage } from '@shared/lib/error';
 import {
   identityDataUrlToBase64,
-  processIdentityImage,
-} from '@shared/lib/image/identity-image';
+  imageErrorMessage,
+  readIdentityImage,
+} from '@shared/lib/image';
 import {
   CustomSelectComponent,
   FirmaComponent,
@@ -18,17 +19,17 @@ import {
 } from '@shared/ui';
 @Component({
   selector: 'app-registrar-usuario',
-  imports: [
-    FormsModule,
-    CommonModule,
-    CustomSelectComponent,
-    FirmaComponent,
-    RouterLink,
-  ],
+  imports: [FormsModule, CustomSelectComponent, FirmaComponent, RouterLink],
   templateUrl: './registrar-usuario.component.html',
   styleUrl: './registrar-usuario.component.css',
 })
 export class RegistrarUsuarioComponent {
+  private router = inject(Router);
+  private registrarcuenta = inject(UsuarioServiceAPI);
+  private carrerasS = inject(CarreraService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly toast = inject(ToastService);
+
   protected readonly proveedorIdentidad = EXTERNAL_SERVICES.identityProvider;
   protected readonly correoInstitucional = INSTITUTIONAL_EMAIL;
   nuevoUsuario: Usuario = new Usuario();
@@ -48,13 +49,6 @@ export class RegistrarUsuarioComponent {
   carnetAtrasPreview = '';
   firmaPreview = '';
   capturandoFirma = signal(false);
-  constructor(
-    private router: Router,
-    private registrarcuenta: UsuarioServiceAPI,
-    private carrerasS: CarreraService,
-    private readonly route: ActivatedRoute,
-    private readonly toast: ToastService,
-  ) {}
   ngOnInit() {
     this.carrerasS.obtenerCarreras().subscribe({
       next: (response: Carrera[]) => {
@@ -168,13 +162,10 @@ export class RegistrarUsuarioComponent {
     event: Event,
     destino: 'perfil' | 'frente' | 'atras',
   ): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-
     this.procesandoImagen = true;
     try {
-      const dataUrl = await processIdentityImage(file);
+      const dataUrl = await readIdentityImage(event);
+      if (!dataUrl) return;
       const base64 = identityDataUrlToBase64(dataUrl);
       if (destino === 'perfil') {
         this.fotoPerfilPreview = dataUrl;
@@ -187,10 +178,7 @@ export class RegistrarUsuarioComponent {
         this.nuevoUsuario.imagen_atras_carnet = base64;
       }
     } catch (error) {
-      this.toast.error(
-        error instanceof Error ? error.message : 'No se pudo leer la imagen.',
-      );
-      input.value = '';
+      this.toast.error(imageErrorMessage(error));
     } finally {
       this.procesandoImagen = false;
     }

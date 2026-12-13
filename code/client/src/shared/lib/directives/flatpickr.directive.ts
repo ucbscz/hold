@@ -8,6 +8,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  inject,
 } from '@angular/core';
 import flatpickr from 'flatpickr';
 import { Spanish } from 'flatpickr/dist/l10n/es';
@@ -15,16 +16,15 @@ import { Options } from 'flatpickr/dist/types/options';
 
 @Directive({
   selector: '[appFlatpickr]',
-  standalone: true,
 })
 export class FlatpickrDirective implements OnChanges, OnInit, OnDestroy {
+  private readonly el = inject<ElementRef<HTMLInputElement>>(ElementRef);
+
   @Input() fpOptions: Partial<Options> = {};
   @Output() fpChange = new EventEmitter<Date[]>();
   @Output() fpReady = new EventEmitter<flatpickr.Instance>();
 
   private instance?: flatpickr.Instance;
-
-  constructor(private readonly el: ElementRef<HTMLInputElement>) {}
 
   ngOnChanges(changes: SimpleChanges): void {
     if (!this.instance || !changes['fpOptions']) return;

@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 @Component({
   selector: 'app-aviso-exito',
-  imports: [],
   templateUrl: './aviso-exito.component.html',
   styleUrl: './aviso-exito.component.css',
 })

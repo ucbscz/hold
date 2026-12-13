@@ -1,5 +1,4 @@
-import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Gaveteros, GaveteroService } from '@entities/locker';
 import {
@@ -19,12 +18,10 @@ import { AuditPanelComponent } from '@entities/audit-log';
 import { GaveterosFormularioComponent } from '../gaveteros-formulario/gaveteros-formulario.component';
 @Component({
   selector: 'app-gaveteros-tabla',
-  standalone: true,
   imports: [
     ColumnaOrdenableComponent,
     AdminTabsComponent,
     StickyScrollDirective,
-    CommonModule,
     FormsModule,
     ReactiveFormsModule,
     GaveterosFormularioComponent,
@@ -41,6 +38,8 @@ import { GaveterosFormularioComponent } from '../gaveteros-formulario/gaveteros-
   ],
 })
 export class GaveterosTablaComponent extends TablaGestion {
+  private readonly gaveterosapi = inject(GaveteroService);
+
   gaveteros: Gaveteros[] = [];
   gaveteroscopia: Gaveteros[] = [];
   gaveteroSeleccionado: Gaveteros = new Gaveteros();
@@ -52,9 +51,6 @@ export class GaveterosTablaComponent extends TablaGestion {
     'Altura',
     'Profundidad',
   ];
-  constructor(private readonly gaveterosapi: GaveteroService) {
-    super();
-  }
   ngOnInit() {
     this.cargarGaveteros();
   }

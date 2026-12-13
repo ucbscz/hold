@@ -1,6 +1,6 @@
 import { REGION } from '@shared/config';
-import { Component, OnInit, signal } from '@angular/core';
-import { ValidatedFormsModule } from '@shared/lib/forms';
+import { Component, OnInit, signal, inject } from '@angular/core';
+import { VALIDATED_FORMS } from '@shared/lib/forms';
 import { Router } from '@angular/router';
 import { CarreraService } from '@entities/career';
 import { ConfiguracionService } from '@entities/configuracion';
@@ -22,9 +22,8 @@ type DestinoPrestamo = 'Universidad' | 'Casa' | 'Clase';
 
 @Component({
   selector: 'app-reservation-purpose',
-  standalone: true,
   imports: [
-    ValidatedFormsModule,
+    VALIDATED_FORMS,
     Aviso,
     CustomSelectComponent,
     MostrarerrorComponent,
@@ -34,6 +33,15 @@ type DestinoPrestamo = 'Universidad' | 'Casa' | 'Clase';
   styleUrl: './reservation-purpose.component.css',
 })
 export class ReservationPurposeComponent implements OnInit {
+  private readonly carritoService = inject(CarritoService);
+  private readonly usuarioService = inject(UsuarioService);
+  private readonly prestamosApiService = inject(PrestamosAPIService);
+  private readonly configuracionService = inject(ConfiguracionService);
+  private readonly carreraService = inject(CarreraService);
+  private readonly loanReturnNavigation = inject(LoanReturnNavigationService);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+
   readonly errorVisible = signal(false);
   readonly confirmacionVisible = signal(false);
   readonly cargando = signal(false);
@@ -45,16 +53,7 @@ export class ReservationPurposeComponent implements OnInit {
   nombreMateria = '';
   mensajeError = 'No se pudo procesar la solicitud.';
 
-  constructor(
-    private readonly carritoService: CarritoService,
-    private readonly usuarioService: UsuarioService,
-    private readonly prestamosApiService: PrestamosAPIService,
-    private readonly configuracionService: ConfiguracionService,
-    private readonly carreraService: CarreraService,
-    private readonly loanReturnNavigation: LoanReturnNavigationService,
-    private readonly router: Router,
-    private readonly toast: ToastService,
-  ) {
+  constructor() {
     this.esDocente =
       this.usuarioService.obtenerUsuario().rol?.toLowerCase() === 'docente';
   }

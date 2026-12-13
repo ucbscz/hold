@@ -5,14 +5,14 @@ import {
   FormularioAdminEnvioComponent,
   FormularioAdminMarcoComponent,
 } from '@shared/lib/admin-form';
-import { ValidatedFormsModule } from '@shared/lib/forms';
+import { VALIDATED_FORMS } from '@shared/lib/forms';
 
 @Component({
   selector: 'app-categorias-formulario',
   imports: [
     FormularioAdminMarcoComponent,
     FormularioAdminEnvioComponent,
-    ValidatedFormsModule,
+    VALIDATED_FORMS,
   ],
   templateUrl: './categorias-formulario.component.html',
   styleUrl: '../../../../shared/lib/admin-form/formulario-admin.css',

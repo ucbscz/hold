@@ -18,7 +18,6 @@ import {
 @Directive({
   selector:
     '[ngModel][required],input[ngModel][type=email],input[ngModel][type=number][step]',
-  standalone: true,
   providers: [
     {
       provide: NG_VALIDATORS,

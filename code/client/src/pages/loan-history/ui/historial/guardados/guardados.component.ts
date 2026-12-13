@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   PrestamoDto,
@@ -17,7 +17,6 @@ import { HistorialBase } from '../base/historial-base';
 
 @Component({
   selector: 'app-guardados',
-  standalone: true,
   imports: [
     CommonModule,
     RecursosPrestamoComponent,
@@ -29,17 +28,23 @@ import { HistorialBase } from '../base/historial-base';
   styleUrl: '../historial-list.shared.css',
 })
 export class GuardadosComponent extends HistorialBase {
+  protected override usuario: UsuarioService;
+  protected override prestamoApi: PrestamosAPIService;
+  private readonly gruposApi = inject(GrupoequipoService);
+  private readonly carrito = inject(CarritoService);
+  private readonly router = inject(Router);
+
   protected override estado = '';
   readonly preparando = new Set<number>();
 
-  constructor(
-    protected override usuario: UsuarioService,
-    protected override prestamoApi: PrestamosAPIService,
-    private readonly gruposApi: GrupoequipoService,
-    private readonly carrito: CarritoService,
-    private readonly router: Router,
-  ) {
+  constructor() {
+    const usuario = inject(UsuarioService);
+    const prestamoApi = inject(PrestamosAPIService);
+
     super(prestamoApi, usuario);
+
+    this.usuario = usuario;
+    this.prestamoApi = prestamoApi;
   }
 
   ngOnInit(): void {

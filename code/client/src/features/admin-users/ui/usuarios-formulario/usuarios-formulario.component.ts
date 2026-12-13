@@ -10,7 +10,7 @@ import {
   FormularioAdminEnvioComponent,
   FormularioAdminMarcoComponent,
 } from '@shared/lib/admin-form';
-import { ValidatedFormsModule, INSTITUTIONAL_EMAIL } from '@shared/lib/forms';
+import { VALIDATED_FORMS, INSTITUTIONAL_EMAIL } from '@shared/lib/forms';
 import { CustomSelectComponent, PasswordInputComponent } from '@shared/ui';
 
 @Component({
@@ -18,7 +18,7 @@ import { CustomSelectComponent, PasswordInputComponent } from '@shared/ui';
   imports: [
     FormularioAdminMarcoComponent,
     FormularioAdminEnvioComponent,
-    ValidatedFormsModule,
+    VALIDATED_FORMS,
     CustomSelectComponent,
     PasswordInputComponent,
   ],

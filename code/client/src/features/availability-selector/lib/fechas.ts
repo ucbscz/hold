@@ -6,7 +6,7 @@ export interface HoraOpcion {
   value: string;
 }
 
-export function dosDigitos(valor: number): string {
+function dosDigitos(valor: number): string {
   return String(valor).padStart(2, '0');
 }
 

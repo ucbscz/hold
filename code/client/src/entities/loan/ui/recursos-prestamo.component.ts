@@ -1,4 +1,4 @@
-import { Component, Input, signal } from '@angular/core';
+import { Component, Input, signal, inject } from '@angular/core';
 import { PrestamoDto } from '../model/prestamo';
 import { VercontratoComponent } from './contrato/vercontrato.component';
 import { PrestamosAPIService } from '../api/prestamos-api.service';
@@ -200,15 +200,13 @@ import { ToastService } from '@shared/ui';
   `,
 })
 export class RecursosPrestamoComponent {
+  private readonly prestamosApi = inject(PrestamosAPIService);
+  private readonly toast = inject(ToastService);
+
   @Input() prestamos: PrestamoDto[] = [];
   protected readonly inventario = BRAND.inventory;
   readonly contratoVisible = signal(false);
   readonly actualizandoGuardado = signal(false);
-
-  constructor(
-    private readonly prestamosApi: PrestamosAPIService,
-    private readonly toast: ToastService,
-  ) {}
 
   get estaGuardado(): boolean {
     return this.prestamos[0]?.Guardado ?? false;

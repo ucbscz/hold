@@ -20,63 +20,64 @@
     </header>
     <main class="contract-modal-body">
       <div class="contract-document-scroll">
-        <article
-          #contractContent
-          class="contract-document"
-          *ngIf="contratoContentSeguro; else loading"
-          [innerHTML]="contratoContentSeguro"
-        ></article>
-        <ng-template #loading>
+        @if (contratoContentSeguro) {
+          <article
+            #contractContent
+            class="contract-document"
+            [innerHTML]="contratoContentSeguro"
+          ></article>
+        } @else {
           <div class="contract-loading">
             <div class="contract-spinner"></div>
             <p>Cargando contrato...</p>
           </div>
-        </ng-template>
+        }
       </div>
     </main>
-    <footer
-      class="contract-modal-footer"
-      *ngIf="contratoContentSeguro"
-      style="gap: 12px"
-      [attr.aria-busy]="imprimiendo"
-    >
-      <button
-        class="contract-download-button"
-        (click)="descargarContrato()"
-        type="button"
-        title="Descargar contrato HTML"
-        aria-label="Descargar contrato HTML"
-        style="width: 46px; min-width: 46px; padding: 0"
+    @if (contratoContentSeguro) {
+      <footer
+        class="contract-modal-footer"
+        style="gap: 12px"
+        [attr.aria-busy]="imprimiendo"
       >
-        <i class="fas fa-download" aria-hidden="true"></i>
-      </button>
-      <button
-        class="contract-download-button"
-        (click)="imprimirContrato()"
-        type="button"
-        title="Imprimir contrato"
-        aria-label="Imprimir contrato"
-        [disabled]="imprimiendo"
-        [style.opacity]="imprimiendo ? 0.5 : 1"
-        style="width: 46px; min-width: 46px; padding: 0"
-      >
-        <i class="fas fa-print" aria-hidden="true"></i>
-      </button>
-      <button
-        class="contract-download-button"
-        (click)="imprimirCarnet()"
-        type="button"
-        [title]="
-          tieneCarnet ? 'Imprimir carnet' : 'Carnet no adjunto o incompleto'
-        "
-        aria-label="Imprimir ambas caras del carnet"
-        [disabled]="imprimiendo || !tieneCarnet"
-        [style.opacity]="imprimiendo || !tieneCarnet ? 0.5 : 1"
-        style="width: 46px; min-width: 46px; padding: 0"
-      >
-        <i class="fas fa-id-card" aria-hidden="true"></i>
-      </button>
-    </footer>
+        <button
+          class="contract-download-button"
+          (click)="descargarContrato()"
+          type="button"
+          title="Descargar contrato HTML"
+          aria-label="Descargar contrato HTML"
+          style="width: 46px; min-width: 46px; padding: 0"
+        >
+          <i class="fas fa-download" aria-hidden="true"></i>
+        </button>
+        <button
+          class="contract-download-button"
+          (click)="imprimirContrato()"
+          type="button"
+          title="Imprimir contrato"
+          aria-label="Imprimir contrato"
+          [disabled]="imprimiendo"
+          [style.opacity]="imprimiendo ? 0.5 : 1"
+          style="width: 46px; min-width: 46px; padding: 0"
+        >
+          <i class="fas fa-print" aria-hidden="true"></i>
+        </button>
+        <button
+          class="contract-download-button"
+          (click)="imprimirCarnet()"
+          type="button"
+          [title]="
+            tieneCarnet ? 'Imprimir carnet' : 'Carnet no adjunto o incompleto'
+          "
+          aria-label="Imprimir ambas caras del carnet"
+          [disabled]="imprimiendo || !tieneCarnet"
+          [style.opacity]="imprimiendo || !tieneCarnet ? 0.5 : 1"
+          style="width: 46px; min-width: 46px; padding: 0"
+        >
+          <i class="fas fa-id-card" aria-hidden="true"></i>
+        </button>
+      </footer>
+    }
   </section>
 </div>
 @if (error()) {

@@ -1,6 +1,6 @@
 import { INVENTORY_LABELS } from '@shared/config';
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Componente, ComponenteService } from '@entities/component';
 import {
@@ -19,7 +19,6 @@ import { AuditPanelComponent } from '@entities/audit-log';
 import { ComponentesFormularioComponent } from '../componentes-formulario/componentes-formulario.component';
 @Component({
   selector: 'app-componentes-tabla',
-  standalone: true,
   imports: [
     ColumnaOrdenableComponent,
     AdminTabsComponent,
@@ -39,6 +38,8 @@ import { ComponentesFormularioComponent } from '../componentes-formulario/compon
   ],
 })
 export class ComponentesTablaComponent extends TablaGestion implements OnInit {
+  private readonly componenteService = inject(ComponenteService);
+
   componentes: Componente[] = [];
   componentescopia: Componente[] = [];
   componenteSeleccionado: Componente = new Componente();
@@ -49,9 +50,6 @@ export class ComponentesTablaComponent extends TablaGestion implements OnInit {
     INVENTORY_LABELS.equipmentInternalCode,
     'Precio Referencia',
   ];
-  constructor(private readonly componenteService: ComponenteService) {
-    super();
-  }
   ngOnInit() {
     this.cargarComponentes();
   }

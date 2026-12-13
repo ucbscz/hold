@@ -1,5 +1,4 @@
-import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Carrera, CarreraService } from '@entities/career';
 import {
@@ -14,11 +13,9 @@ import { AuditPanelComponent } from '@entities/audit-log';
 import { CarrerasFormularioComponent } from '../carreras-formulario/carreras-formulario.component';
 @Component({
   selector: 'app-carreras-tabla',
-  standalone: true,
   imports: [
     AdminTabsComponent,
     StickyScrollDirective,
-    CommonModule,
     FormsModule,
     CarrerasFormularioComponent,
     AvisoEliminarComponent,
@@ -33,14 +30,12 @@ import { CarrerasFormularioComponent } from '../carreras-formulario/carreras-for
   ],
 })
 export class CarrerasTablaComponent extends TablaGestion {
+  private readonly carreraService = inject(CarreraService);
+
   carreras: Carrera[] = [];
   carrerascopia: Carrera[] = [];
   carreraSeleccionada: Carrera = new Carrera();
   override columnas: string[] = ['Nombre', 'Código'];
-
-  constructor(private readonly carreraService: CarreraService) {
-    super();
-  }
 
   ngOnInit(): void {
     this.cargarCarreras();

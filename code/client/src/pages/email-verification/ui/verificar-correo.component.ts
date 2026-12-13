@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { UsuarioServiceAPI } from '@entities/user';
 
@@ -9,12 +9,10 @@ import { UsuarioServiceAPI } from '@entities/user';
   styleUrl: './verificar-correo.component.css',
 })
 export class VerificarCorreoComponent implements OnInit {
-  estado: 'cargando' | 'verificado' | 'error' = 'cargando';
+  private readonly route = inject(ActivatedRoute);
+  private readonly users = inject(UsuarioServiceAPI);
 
-  constructor(
-    private readonly route: ActivatedRoute,
-    private readonly users: UsuarioServiceAPI,
-  ) {}
+  estado: 'cargando' | 'verificado' | 'error' = 'cargando';
 
   ngOnInit(): void {
     const token = this.route.snapshot.queryParamMap.get('token');
