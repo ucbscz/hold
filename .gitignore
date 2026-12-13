@@ -124,6 +124,7 @@ server.env
 secrets/
 **/secrets.json
 **/*.local.json
+**/appsettings.Production.json
 **/data-protection-keys/
 *.pem
 *.key
