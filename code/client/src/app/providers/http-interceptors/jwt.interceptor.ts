@@ -1,78 +1,71 @@
 import {
   HttpErrorResponse,
   HttpEvent,
-  HttpHandler,
-  HttpInterceptor,
+  HttpHandlerFn,
+  HttpInterceptorFn,
   HttpRequest,
 } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '@entities/user';
 import { Observable, throwError } from 'rxjs';
 import { catchError, finalize, shareReplay, switchMap } from 'rxjs/operators';
 
-@Injectable()
-export class JwtInterceptor implements HttpInterceptor {
-  private refreshRequest$: Observable<void> | null = null;
+const SESSION_ENDPOINTS = [
+  '/api/auth/login',
+  '/api/auth/refresh',
+  '/api/auth/logout',
+  '/api/auth/externo/intercambiar',
+];
 
-  constructor(
-    private readonly authService: AuthService,
-    private router: Router,
-  ) {}
+@Injectable({ providedIn: 'root' })
+export class SessionRefresh {
+  private readonly authService = inject(AuthService);
+  private pending$: Observable<void> | null = null;
 
-  intercept(
-    outgoingRequest: HttpRequest<unknown>,
-    nextHandler: HttpHandler,
-  ): Observable<HttpEvent<unknown>> {
-    const requestWithCookies = outgoingRequest.clone({ withCredentials: true });
-    const isSessionEndpoint =
-      outgoingRequest.url.includes('/api/auth/login') ||
-      outgoingRequest.url.includes('/api/auth/refresh') ||
-      outgoingRequest.url.includes('/api/auth/logout') ||
-      outgoingRequest.url.includes('/api/auth/externo/intercambiar');
-
-    if (isSessionEndpoint) return nextHandler.handle(requestWithCookies);
-
-    return nextHandler.handle(requestWithCookies).pipe(
-      catchError((responseError) => {
-        if (
-          responseError instanceof HttpErrorResponse &&
-          responseError.status === 401
-        ) {
-          return this.handleExpiredToken(
-            requestWithCookies,
-            nextHandler,
-            responseError,
-          );
-        }
-        return throwError(() => responseError);
-      }),
+  renew(): Observable<void> {
+    this.pending$ ??= this.authService.refreshSession().pipe(
+      finalize(() => (this.pending$ = null)),
+      shareReplay({ bufferSize: 1, refCount: true }),
     );
+    return this.pending$;
   }
+}
 
-  private handleExpiredToken(
-    failedRequest: HttpRequest<unknown>,
-    nextHandler: HttpHandler,
-    originalError: HttpErrorResponse,
-  ): Observable<HttpEvent<unknown>> {
-    if (!this.authService.isLoggedIn()) {
-      return throwError(() => originalError);
-    }
+export const jwtInterceptor: HttpInterceptorFn = (outgoingRequest, next) => {
+  const authService = inject(AuthService);
+  const sessionRefresh = inject(SessionRefresh);
+  const router = inject(Router);
+  const request = outgoingRequest.clone({ withCredentials: true });
 
-    if (!this.refreshRequest$) {
-      this.refreshRequest$ = this.authService.refreshSession().pipe(
-        finalize(() => (this.refreshRequest$ = null)),
-        shareReplay({ bufferSize: 1, refCount: true }),
-      );
-    }
+  if (SESSION_ENDPOINTS.some((endpoint) => request.url.includes(endpoint)))
+    return next(request);
 
-    return this.refreshRequest$.pipe(
-      switchMap(() => nextHandler.handle(failedRequest)),
-      catchError((refreshError) => {
-        this.authService.clear();
-        this.router.navigate(['/login']);
-        return throwError(() => refreshError);
-      }),
-    );
-  }
+  return next(request).pipe(
+    catchError((error) =>
+      error instanceof HttpErrorResponse &&
+      error.status === 401 &&
+      authService.isLoggedIn()
+        ? retryWithRenewedSession(request, next, sessionRefresh, () => {
+            authService.clear();
+            router.navigate(['/login']);
+          })
+        : throwError(() => error),
+    ),
+  );
+};
+
+function retryWithRenewedSession(
+  request: HttpRequest<unknown>,
+  next: HttpHandlerFn,
+  sessionRefresh: SessionRefresh,
+  endSession: () => void,
+): Observable<HttpEvent<unknown>> {
+  return sessionRefresh.renew().pipe(
+    switchMap(() => next(request)),
+    catchError((refreshError) => {
+      endSession();
+      return throwError(() => refreshError);
+    }),
+  );
 }

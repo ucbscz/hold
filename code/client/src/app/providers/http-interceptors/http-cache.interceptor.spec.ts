@@ -5,12 +5,18 @@ import {
   HttpRequest,
   HttpResponse,
 } from '@angular/common/http';
-import { CacheHttpStore, CONSULTA_SIN_CAMBIOS } from '@shared/api';
+import { TestBed } from '@angular/core/testing';
+import { CONSULTA_SIN_CAMBIOS } from '@shared/api';
 import { of, Subject } from 'rxjs';
-import { HttpCacheInterceptor } from './http-cache.interceptor';
+import { httpCacheInterceptor } from './http-cache.interceptor';
 
-describe('HttpCacheInterceptor', () => {
-  const crear = () => new HttpCacheInterceptor(new CacheHttpStore());
+describe('httpCacheInterceptor', () => {
+  const crear = () => ({
+    intercept: (request: HttpRequest<unknown>, handler: HttpHandler) =>
+      TestBed.runInInjectionContext(() =>
+        httpCacheInterceptor(request, (next) => handler.handle(next)),
+      ),
+  });
   const manejador = () => {
     const handle = jasmine
       .createSpy('handle')

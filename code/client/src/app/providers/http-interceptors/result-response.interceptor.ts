@@ -1,96 +1,81 @@
 import {
   HttpErrorResponse,
   HttpEvent,
-  HttpHandler,
-  HttpInterceptor,
-  HttpRequest,
+  HttpInterceptorFn,
   HttpResponse,
 } from '@angular/common/http';
-import { Injectable } from '@angular/core';
-import { Observable, throwError } from 'rxjs';
+import { throwError } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { ResultResponse } from './result-response';
 
-@Injectable()
-export class ResultResponseInterceptor implements HttpInterceptor {
-  intercept(
-    request: HttpRequest<unknown>,
-    next: HttpHandler,
-  ): Observable<HttpEvent<unknown>> {
-    return next.handle(request).pipe(
-      map((event) => {
-        if (event instanceof HttpResponse) {
-          const body = event.body as ResultResponse<unknown>;
+export const resultResponseInterceptor: HttpInterceptorFn = (request, next) =>
+  next(request).pipe(
+    map((event) =>
+      event instanceof HttpResponse && isResultResponse(event.body)
+        ? unwrap(event, event.body)
+        : event,
+    ),
+    catchError((error: HttpErrorResponse) => {
+      const body: unknown = error.error;
 
-          if (this.isResultResponse(body)) {
-            switch (body.status) {
-              case 200:
-              case 201:
-                return event.clone({ body: body.value });
+      if (!isResultResponse(body)) return throwError(() => error);
 
-              case 400:
-                const validationErrors =
-                  body.validationErrors
-                    ?.map((e) => `${e.propertyName}: ${e.description}`)
-                    .join(', ') || 'Errores de validación';
-                const errorResponse = {
-                  message: validationErrors,
-                  errors: body.validationErrors || [],
-                  statusCode: 400,
-                };
-                return event.clone({ body: errorResponse });
+      return throwError(() => ({
+        status: error.status,
+        error: {
+          message:
+            body.errors?.[0] || body.successMessage || 'Error en la solicitud',
+          errors: body.validationErrors || [],
+          statusCode: error.status,
+        },
+      }));
+    }),
+  );
 
-              case 404:
-                const notFoundError = {
-                  message: body.errors?.[0] || 'Recurso no encontrado',
-                  statusCode: 404,
-                };
-                return event.clone({ body: notFoundError });
-
-              case 409:
-                const conflictError = {
-                  message: body.errors?.[0] || 'Conflicto en la solicitud',
-                  statusCode: 409,
-                };
-                return event.clone({ body: conflictError });
-
-              default:
-                return event;
-            }
-          }
-        }
-        return event;
-      }),
-      catchError((error: HttpErrorResponse) => {
-        const body = error.error as ResultResponse<unknown>;
-
-        if (this.isResultResponse(body)) {
-          const errorData = {
-            message:
-              body.errors?.[0] ||
-              body.successMessage ||
-              'Error en la solicitud',
-            errors: body.validationErrors || [],
-            statusCode: error.status,
-          };
-          return throwError(() => ({
-            status: error.status,
-            error: errorData,
-          }));
-        }
-
-        return throwError(() => error);
-      }),
-    );
+function unwrap(
+  event: HttpResponse<unknown>,
+  body: ResultResponse<unknown>,
+): HttpEvent<unknown> {
+  switch (body.status) {
+    case 200:
+    case 201:
+      return event.clone({ body: body.value });
+    case 400:
+      return event.clone({
+        body: {
+          message:
+            body.validationErrors
+              ?.map((e) => `${e.propertyName}: ${e.description}`)
+              .join(', ') || 'Errores de validación',
+          errors: body.validationErrors || [],
+          statusCode: 400,
+        },
+      });
+    case 404:
+      return event.clone({
+        body: {
+          message: body.errors?.[0] || 'Recurso no encontrado',
+          statusCode: 404,
+        },
+      });
+    case 409:
+      return event.clone({
+        body: {
+          message: body.errors?.[0] || 'Conflicto en la solicitud',
+          statusCode: 409,
+        },
+      });
+    default:
+      return event;
   }
+}
 
-  private isResultResponse(body: unknown): body is ResultResponse<unknown> {
-    return Boolean(
-      body &&
-      typeof body === 'object' &&
-      'status' in body &&
-      'value' in body &&
-      'errors' in body,
-    );
-  }
+function isResultResponse(body: unknown): body is ResultResponse<unknown> {
+  return Boolean(
+    body &&
+    typeof body === 'object' &&
+    'status' in body &&
+    'value' in body &&
+    'errors' in body,
+  );
 }
