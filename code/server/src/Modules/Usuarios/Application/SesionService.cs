@@ -9,10 +9,7 @@ namespace UCB_Hold.Server.Modules.Usuarios.Application;
 public sealed class SesionService
 {
     private const int MaxRefreshTokenLength = 256;
-    private static readonly string UnknownUserPasswordHash = BCryptLib.HashPassword(
-        AuthTokenGenerator.Create(),
-        workFactor: 12
-    );
+    private static readonly string UnknownUserPasswordHash = PasswordHashing.Hash(AuthTokenGenerator.Create());
     private readonly UsuarioAuthRepository _authRepository;
     private readonly UsuarioMapper _mapper;
     private readonly JwtService _jwtService;

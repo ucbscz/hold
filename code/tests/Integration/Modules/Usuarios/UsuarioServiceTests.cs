@@ -43,10 +43,12 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
 
     private sealed record UsuarioServices(
         UsuarioService Usuarios,
+        UsuarioRegistroService Registro,
         SesionService Sesiones,
         BloqueoUsuarioService Bloqueos
     );
 
+    private UsuarioRegistroService Registro { get; set; } = null!;
     private SesionService Sesiones { get; set; } = null!;
     private BloqueoUsuarioService Bloqueos { get; set; } = null!;
 
@@ -54,6 +56,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     {
         var memoryCache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
         var services = CreateServices(db, memoryCache);
+        Registro = services.Registro;
         Sesiones = services.Sesiones;
         Bloqueos = services.Bloqueos;
 
@@ -97,25 +100,42 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
         );
         var codigosExternos = new CodigoExternoService(new CodigoAutenticacionRepository(db));
 
+        var documents = new ProfileDocumentProtector(
+            new SensitiveDataProtector(
+                new EphemeralDataProtectionProvider(),
+                TestBranding.DataProtectionOptions,
+                NullLogger<SensitiveDataProtector>.Instance
+            )
+        );
+        var unicidad = new UsuarioUnicidad(queries, authRepository);
+        var carreras = new UsuarioCarreras(queries);
+        var registro = new UsuarioRegistroService(
+            repo,
+            mapper,
+            validator,
+            audit,
+            unicidad,
+            carreras,
+            documents,
+            verification,
+            codigosExternos
+        );
         var usuarios = new UsuarioService(
             repo,
             mapper,
             validator,
             cacheService,
             audit,
-            authRepository,
             queries,
-            new SensitiveDataProtector(
-                new EphemeralDataProtectionProvider(),
-                TestBranding.DataProtectionOptions,
-                NullLogger<SensitiveDataProtector>.Instance
-            ),
-            verification,
-            codigosExternos
+            unicidad,
+            carreras,
+            documents,
+            registro
         );
 
         return new UsuarioServices(
             usuarios,
+            registro,
             new SesionService(authRepository, mapper, jwt, jwtOptions),
             new BloqueoUsuarioService(repo, queries, audit, notifications, cacheService)
         );
@@ -177,7 +197,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     {
         var dto = BuildValidUsuario("U001", "u001@ucb.edu.bo");
 
-        var result = await Sut.Create(dto);
+        var result = await Registro.Create(dto);
 
         result.IsSuccess.Should().BeTrue();
         var stored = Db.Usuarios.Single(u => u.Carnet == "U001");
@@ -190,7 +210,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     {
         var dto = BuildValidUsuario("U001", "u001@ucb.edu.bo", contrasena: "");
 
-        var result = await Sut.Create(dto);
+        var result = await Registro.Create(dto);
 
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().Contain("Contraseña requerida");
@@ -199,9 +219,9 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Create_DuplicateCarnet_ReturnsError()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
 
-        var result = await Sut.Create(BuildValidUsuario("U001", "otro@ucb.edu.bo"));
+        var result = await Registro.Create(BuildValidUsuario("U001", "otro@ucb.edu.bo"));
 
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().Contain("Carnet ya existe");
@@ -218,7 +238,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
         Db.Usuarios.Add(deleted);
         await Db.SaveChangesAsync();
 
-        var result = await Sut.Create(
+        var result = await Registro.Create(
             BuildValidUsuario("U001", "nueva@ucb.edu.bo", telefono: "78888888")
         );
 
@@ -238,7 +258,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
         Db.Usuarios.Add(deleted);
         await Db.SaveChangesAsync();
 
-        var result = await Sut.Create(BuildValidUsuario(" U001 ", "nueva@ucb.edu.bo"));
+        var result = await Registro.Create(BuildValidUsuario(" U001 ", "nueva@ucb.edu.bo"));
 
         result.IsSuccess.Should().BeTrue();
         var stored = await Db.Usuarios.IgnoreQueryFilters().SingleAsync(user => user.Carnet == "U001");
@@ -249,9 +269,9 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Create_DuplicateEmail_ReturnsError()
     {
-        await Sut.Create(BuildValidUsuario("U001", "shared@ucb.edu.bo"));
+        await Registro.Create(BuildValidUsuario("U001", "shared@ucb.edu.bo"));
 
-        var result = await Sut.Create(BuildValidUsuario("U002", "shared@ucb.edu.bo"));
+        var result = await Registro.Create(BuildValidUsuario("U002", "shared@ucb.edu.bo"));
 
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().Contain("Email ya existe");
@@ -260,9 +280,9 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Create_DuplicateTelefono_ReturnsError()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo", telefono: "77777777"));
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo", telefono: "77777777"));
 
-        var result = await Sut.Create(BuildValidUsuario("U002", "u002@ucb.edu.bo", telefono: "77777777"));
+        var result = await Registro.Create(BuildValidUsuario("U002", "u002@ucb.edu.bo", telefono: "77777777"));
 
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().Contain("Teléfono ya registrado");
@@ -273,7 +293,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     {
         var dto = BuildValidUsuario("U001", "u001@ucb.edu.bo", contrasena: "nouppercas@1");
 
-        var result = await Sut.Create(dto);
+        var result = await Registro.Create(dto);
 
         result.IsSuccess.Should().BeFalse();
         result.ValidationErrors
@@ -287,7 +307,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     {
         var dto = BuildValidUsuario("U001", "u001@ucb.edu.bo", contrasena: "NoSpecial123");
 
-        var result = await Sut.Create(dto);
+        var result = await Registro.Create(dto);
 
         result.IsSuccess.Should().BeFalse();
         result.ValidationErrors
@@ -301,7 +321,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     {
         var dto = BuildValidUsuario("U001", "u001@ucb.edu.bo", contrasena: "NoNumber@!");
 
-        var result = await Sut.Create(dto);
+        var result = await Registro.Create(dto);
 
         result.IsSuccess.Should().BeFalse();
         result.ValidationErrors
@@ -313,7 +333,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Login_ValidCredentials_ReturnsSuccess()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
         await VerifyEmail("U001");
 
         var result = await Sesiones.Login("u001@ucb.edu.bo", "Test@1234");
@@ -332,7 +352,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Refresh_ValidToken_ReturnsNewTokenPair()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
         await VerifyEmail("U001");
         var loginResult = await Sesiones.Login("u001@ucb.edu.bo", "Test@1234");
 
@@ -350,7 +370,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Login_UnverifiedAccount_ReturnsUnauthorized()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
 
         var result = await Sesiones.Login("u001@ucb.edu.bo", "Test@1234");
 
@@ -361,7 +381,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task EmailVerificationToken_CanOnlyBeUsedOnce()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
         var user = Db.Usuarios.Single(item => item.Carnet == "U001");
         user.TokenVerificacionHash = AuthTokenGenerator.Hash("valid-token");
         user.TokenVerificacionExpira = DateTime.UtcNow.AddHours(1);
@@ -417,7 +437,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Refresh_ExpiredToken_ReturnsUnauthorized()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
 
         var usuario = Db.Usuarios.Single(u => u.Carnet == "U001");
         usuario.RefreshToken = JwtService.HashRefreshToken("expired-token");
@@ -433,7 +453,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Logout_ValidToken_RevokesRefreshToken()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
         await VerifyEmail("U001");
         var login = await Sesiones.Login("u001@ucb.edu.bo", "Test@1234");
 
@@ -448,7 +468,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Login_WrongPassword_ReturnsUnauthorized()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
 
         var result = await Sesiones.Login("u001@ucb.edu.bo", "WrongPass@1");
 
@@ -477,7 +497,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Update_SameTelefonoSameUser_Succeeds()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo", telefono: "77777777"));
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo", telefono: "77777777"));
 
         var result = await Sut.Update("U001", BuildValidUsuario("U001", "u001@ucb.edu.bo", telefono: "77777777", contrasena: null), callerCarnet: "U001");
 
@@ -487,7 +507,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Update_ProfileWithoutPassword_PreservesPasswordHash()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
         var previousHash = Db.Usuarios.Single(user => user.Carnet == "U001").Contrasena;
 
         var result = await Sut.UpdateProfile(
@@ -502,8 +522,8 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Update_DuplicateTelefonoOtherUser_ReturnsError()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo", telefono: "77777777"));
-        await Sut.Create(BuildValidUsuario("U002", "u002@ucb.edu.bo", telefono: "88888888"));
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo", telefono: "77777777"));
+        await Registro.Create(BuildValidUsuario("U002", "u002@ucb.edu.bo", telefono: "88888888"));
 
         var result = await Sut.Update("U002", BuildValidUsuario("U002", "u002@ucb.edu.bo", telefono: "77777777", contrasena: null), callerCarnet: "U002");
 
@@ -514,8 +534,8 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Update_DifferentUserNotAdmin_ReturnsForbidden()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
-        await Sut.Create(BuildValidUsuario("U002", "u002@ucb.edu.bo"));
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
+        await Registro.Create(BuildValidUsuario("U002", "u002@ucb.edu.bo"));
 
         var result = await Sut.Update("U002", BuildValidUsuario("U002", "u002@ucb.edu.bo", contrasena: null), callerCarnet: "U001");
 
@@ -526,7 +546,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Update_AdminEditingOtherUser_Succeeds()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
 
         var result = await Sut.Update("U001", BuildValidUsuario("U001", "u001@ucb.edu.bo", contrasena: null), callerCarnet: "U999", isAdmin: true);
 
@@ -536,7 +556,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Update_AdminEditingOtherUser_PersistsChanges()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
         var edited = BuildValidUsuario("U001", "u001@ucb.edu.bo", contrasena: null);
         edited.Nombre = "Nombre actualizado";
 
@@ -556,7 +576,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Update_NonAdminSendingRol_IsIgnored()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
         var dto = BuildValidUsuario("U001", "u001@ucb.edu.bo", contrasena: null);
         dto.Rol = "administrador";
 
@@ -569,7 +589,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Update_OwnProfile_PreservesTraceableIdentityFields()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
         var dto = BuildValidUsuario("ALTERADO", "alterado@ucb.edu.bo", "78888888", null);
         dto.Nombre = "Nombre alterado";
         dto.ApellidoPaterno = "Apellido alterado";
@@ -589,7 +609,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Update_Profile_EncryptsIdentityImagesAtRestAndReturnsPlainBytes()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
         var front = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 1 };
         var back = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 2 };
         var signature = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 3 };
@@ -613,7 +633,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Update_Profile_RejectsFilesThatAreNotImages()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
         var dto = BuildValidUsuario("U001", "u001@ucb.edu.bo", contrasena: null);
         dto.ImagenFrenteCarnet = "<svg onload=alert(1)>"u8.ToArray();
 
@@ -629,7 +649,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
         var dto = BuildValidUsuario("U001", "u001@ucb.edu.bo");
         dto.Rol = "administrador";
 
-        var result = await Sut.Create(dto, isAdmin: false);
+        var result = await Registro.Create(dto, isAdmin: false);
 
         result.IsSuccess.Should().BeTrue();
         Db.Usuarios.Single(u => u.Carnet == "U001").Rol.Should().Be(TipoUsuario.Estudiante);
@@ -641,7 +661,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
         var dto = BuildValidUsuario("U001", "u001@ucb.edu.bo");
         dto.Rol = "administrador";
 
-        var result = await Sut.Create(dto, isAdmin: true);
+        var result = await Registro.Create(dto, isAdmin: true);
 
         result.IsSuccess.Should().BeTrue();
         Db.Usuarios.Single(u => u.Carnet == "U001").Rol.Should().Be(TipoUsuario.Administrador);
@@ -650,7 +670,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Delete_ExistingUser_SoftDeletes()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
 
         var result = await Sut.Delete("U001");
 
@@ -661,7 +681,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task SetBlocked_Admin_BloqueaUsuario()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"), isAdmin: true);
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"), isAdmin: true);
 
         var result = await Bloqueos.SetBlocked("U001", true, "Rompió un equipo", isAdmin: true);
 
@@ -680,7 +700,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task SetBlocked_Desbloquea_LimpiaMotivo()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"), isAdmin: true);
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"), isAdmin: true);
         await Bloqueos.SetBlocked("U001", true, "motivo", isAdmin: true);
 
         var result = await Bloqueos.SetBlocked("U001", false, null, isAdmin: true);
@@ -698,7 +718,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task SetBlocked_NoAdmin_ReturnsForbidden()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"), isAdmin: true);
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"), isAdmin: true);
 
         var result = await Bloqueos.SetBlocked("U001", true, "x", isAdmin: false);
 
@@ -708,7 +728,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task SetBlocked_DoesNotWaitForSlowCacheInvalidation()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"), isAdmin: true);
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"), isAdmin: true);
         var cache = new Mock<IDistributedCache>();
         var cacheRelease = new TaskCompletionSource();
         cache
@@ -733,7 +753,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     {
         var dto = BuildValidUsuario("PRIV", "priv@ucb.edu.bo");
         dto.Rol = role;
-        var result = await Sut.Create(dto, isAdmin: true, isLabAdmin: true);
+        var result = await Registro.Create(dto, isAdmin: true, isLabAdmin: true);
         result.Status.Should().Be(Ardalis.Result.ResultStatus.Forbidden);
         Db.Usuarios.Any(u => u.Carnet == "PRIV").Should().BeFalse();
     }
@@ -743,7 +763,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     {
         var dto = BuildValidUsuario("STAFF", "staff@ucb.edu.bo");
         dto.Rol = "administrativo";
-        var result = await Sut.Create(dto, isAdmin: true, isLabAdmin: true);
+        var result = await Registro.Create(dto, isAdmin: true, isLabAdmin: true);
         result.IsSuccess.Should().BeTrue();
         Db.Usuarios.Single(u => u.Carnet == "STAFF").Rol.Should().Be(TipoUsuario.Administrativo);
     }
@@ -753,7 +773,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     {
         var dto = BuildValidUsuario("ROOT", "root@ucb.edu.bo");
         dto.Rol = "administrador";
-        await Sut.Create(dto, isAdmin: true);
+        await Registro.Create(dto, isAdmin: true);
         var result = await Bloqueos.SetBlocked("ROOT", true, "motivo", isAdmin: true, isLabAdmin: true);
         result.Status.Should().Be(Ardalis.Result.ResultStatus.Forbidden);
         Db.Usuarios.Single(u => u.Carnet == "ROOT").Bloqueado.Should().BeFalse();
@@ -770,7 +790,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Registrar_WithoutExternalCodeForSelfSignUp_IsUnauthorized()
     {
-        var result = await Sut.Registrar(BuildValidUsuario("U001", "u001@ucb.edu.bo"), false, false, default);
+        var result = await Registro.Registrar(BuildValidUsuario("U001", "u001@ucb.edu.bo"), false, false, default);
 
         result.Status.Should().Be(Ardalis.Result.ResultStatus.Unauthorized);
         Db.Usuarios.Should().BeEmpty();
@@ -779,7 +799,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task GetVisible_OtherUserWithoutManagement_IsForbidden()
     {
-        await Sut.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
 
         var result = await Sut.GetVisible("U001", "U002", false);
 

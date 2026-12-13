@@ -35,6 +35,10 @@ public static class UsuariosModule
         services.AddScoped<Repository<Carrera, CarreraDto>>();
 
         services.AddScoped<UsuarioService>();
+        services.AddScoped<UsuarioRegistroService>();
+        services.AddScoped<UsuarioUnicidad>();
+        services.AddScoped<UsuarioCarreras>();
+        services.AddSingleton<ProfileDocumentProtector>();
         services.AddScoped<SesionService>();
         services.AddScoped<BloqueoUsuarioService>();
         services.AddScoped<EmailDeliveryService>();

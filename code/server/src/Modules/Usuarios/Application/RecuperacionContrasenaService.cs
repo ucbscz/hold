@@ -1,5 +1,4 @@
 using Ardalis.Result;
-using BCryptLib = BCrypt.Net.BCrypt;
 using UCB_Hold.Server.Modules.Usuarios.Domain;
 using UCB_Hold.Server.Modules.Usuarios.Infrastructure;
 
@@ -93,7 +92,7 @@ public sealed class RecuperacionContrasenaService
         if (user == null)
             return InvalidToken();
 
-        user.Contrasena = BCryptLib.HashPassword(password, workFactor: 12);
+        user.Contrasena = PasswordHashing.Hash(password);
         user.EmailVerificado = true;
         user.TokenVerificacionHash = null;
         user.TokenVerificacionExpira = null;

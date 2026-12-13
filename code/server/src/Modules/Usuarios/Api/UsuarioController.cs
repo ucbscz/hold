@@ -13,11 +13,17 @@ namespace UCB_Hold.Server.Modules.Usuarios.Api;
 public class UsuarioController : ApiController
 {
     private readonly UsuarioService _service;
+    private readonly UsuarioRegistroService _registro;
     private readonly BloqueoUsuarioService _bloqueos;
 
-    public UsuarioController(UsuarioService service, BloqueoUsuarioService bloqueos)
+    public UsuarioController(
+        UsuarioService service,
+        UsuarioRegistroService registro,
+        BloqueoUsuarioService bloqueos
+    )
     {
         _service = service;
+        _registro = registro;
         _bloqueos = bloqueos;
     }
 
@@ -70,7 +76,7 @@ public class UsuarioController : ApiController
         CancellationToken cancellationToken
     )
     {
-        var result = await _service.Registrar(
+        var result = await _registro.Registrar(
             dto,
             User.PuedeGestionar(),
             User.IsInRole(Permisos.AdministradorLaboratorio),
