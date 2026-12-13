@@ -10,11 +10,11 @@ export function extractErrorMessage(
 
   const nestedMessage = extractBodyMessage(error['error']);
 
-  if (nestedMessage) return nestedMessage;
+  if (nestedMessage) return withErrorCode(nestedMessage, error['error']);
 
   const bodyMessage = extractBodyMessage(error);
 
-  if (bodyMessage) return bodyMessage;
+  if (bodyMessage) return withErrorCode(bodyMessage, error);
 
   const status = typeof error['status'] === 'number' ? error['status'] : null;
   const hasHttpStatusText = typeof error['statusText'] === 'string';
@@ -46,10 +46,23 @@ function extractBodyMessage(body: unknown): string | null {
     readFirstMessage(body['errors']) ??
     readFirstMessage(body['ValidationErrors']) ??
     readFirstMessage(body['validationErrors']) ??
+    readString(body, 'detail') ??
     readString(body, 'mensaje') ??
     readString(body, 'message') ??
     readString(body, 'error')
   );
+}
+
+function withErrorCode(message: string, body: unknown): string {
+  if (!isErrorRecord(body)) return message;
+
+  const status = body['status'];
+  const traceId = readString(body, 'traceId');
+  const isServerError = typeof status === 'number' && status >= 500;
+
+  return isServerError && traceId
+    ? `${message} Código de error: ${traceId}`
+    : message;
 }
 
 function readFirstMessage(value: unknown): string | null {
