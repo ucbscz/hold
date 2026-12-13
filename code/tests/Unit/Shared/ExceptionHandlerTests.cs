@@ -1,40 +1,50 @@
+using System.Diagnostics;
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Npgsql;
-using UCB_Hold.Server.Shared.Kernel;
-using UCB_Hold.Server.Shared.Web;
+using UCB_Hold.Server.Shared.Observability;
 
 namespace UCB_Hold.Tests.Unit.Shared;
 
 [TestFixture]
 public class ExceptionHandlerTests
 {
+    private const string InternalError = "Error interno del servidor. Por favor intenta de nuevo más tarde.";
+
     private Mock<ILogger<ExceptionHandler>> _loggerMock = null!;
+    private ServiceProvider _services = null!;
     private DefaultHttpContext _httpContext = null!;
 
     [SetUp]
     public void SetUp()
     {
         _loggerMock = new Mock<ILogger<ExceptionHandler>>();
-        _httpContext = new DefaultHttpContext();
+        _loggerMock.Setup(logger => logger.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
+        _services = new ServiceCollection().AddLogging().AddObservability().BuildServiceProvider();
+        _httpContext = new DefaultHttpContext { RequestServices = _services };
         _httpContext.Response.Body = new MemoryStream();
     }
 
+    [TearDown]
+    public void TearDown() => _services.Dispose();
+
     [Test]
-    public async Task TryHandleAsync_KeyNotFoundException_Returns404()
+    public async Task TryHandleAsync_KeyNotFoundException_Returns404ProblemDetails()
     {
         await Handle(new KeyNotFoundException("Item not found"));
 
         _httpContext.Response.StatusCode.Should().Be(404);
-        var response = await GetResponse();
-        response.Should().NotBeNull();
-        response!.Status.Should().Be(404);
-        response.Errors.Should().Contain("Recurso no encontrado");
-        response.Errors.Should().NotContain("Item not found");
+        _httpContext.Response.ContentType.Should().StartWith("application/problem+json");
+        var problem = await GetProblem();
+        problem.Status.Should().Be(404);
+        problem.Detail.Should().Be("Recurso no encontrado");
+        problem.Detail.Should().NotContain("Item not found");
     }
 
     [Test]
@@ -43,10 +53,7 @@ public class ExceptionHandlerTests
         await Handle(new DbUpdateException("DB Error"));
 
         _httpContext.Response.StatusCode.Should().Be(409);
-        var response = await GetResponse();
-        response.Should().NotBeNull();
-        response!.Status.Should().Be(409);
-        response.Errors.Should().Contain("Conflicto al guardar: registro duplicado o restricción violada");
+        (await GetProblem()).Detail.Should().Be("Conflicto al guardar: registro duplicado o restricción violada");
     }
 
     [Test]
@@ -62,12 +69,7 @@ public class ExceptionHandlerTests
         await Handle(new DbUpdateException("DB Error", postgresException));
 
         _httpContext.Response.StatusCode.Should().Be(500);
-        var response = await GetResponse();
-        response.Should().NotBeNull();
-        response!.Status.Should().Be(500);
-        response.Errors.Should().Contain(
-            "Error interno del servidor. Por favor intenta de nuevo más tarde."
-        );
+        (await GetProblem()).Detail.Should().Be(InternalError);
     }
 
     [Test]
@@ -76,13 +78,10 @@ public class ExceptionHandlerTests
         await Handle(new InvalidOperationException("Invalid Op"));
 
         _httpContext.Response.StatusCode.Should().Be(500);
-        var response = await GetResponse();
-        response.Should().NotBeNull();
-        response!.Status.Should().Be(500);
-        response.Errors.Should().Contain(
-            "Error interno del servidor. Por favor intenta de nuevo más tarde."
-        );
-        response.Errors.Should().NotContain("Invalid Op");
+        var body = await ReadBody();
+        body.Should().Contain(InternalError);
+        body.Should().NotContain("Invalid Op");
+        body.Should().NotContain("InvalidOperationException");
     }
 
     [Test]
@@ -91,11 +90,9 @@ public class ExceptionHandlerTests
         await Handle(new ArgumentException("Bad Arg"));
 
         _httpContext.Response.StatusCode.Should().Be(400);
-        var response = await GetResponse();
-        response.Should().NotBeNull();
-        response!.Status.Should().Be(400);
-        response.Errors.Should().Contain("Solicitud inválida");
-        response.Errors.Should().NotContain("Bad Arg");
+        var problem = await GetProblem();
+        problem.Detail.Should().Be("Solicitud inválida");
+        problem.Detail.Should().NotContain("Bad Arg");
     }
 
     [Test]
@@ -104,33 +101,69 @@ public class ExceptionHandlerTests
         await Handle(new InvalidDataException("Unexpected error"));
 
         _httpContext.Response.StatusCode.Should().Be(500);
-        var response = await GetResponse();
-        response.Should().NotBeNull();
-        response!.Status.Should().Be(500);
-        response.Errors.Should().Contain("Error interno del servidor. Por favor intenta de nuevo más tarde.");
+        (await GetProblem()).Detail.Should().Be(InternalError);
     }
 
-    private async Task<Response<object>?> GetResponse()
+    [Test]
+    public async Task TryHandleAsync_WithActiveTrace_ReturnsTraceIdOfTheRequest()
     {
-        _httpContext.Response.Body.Seek(0, SeekOrigin.Begin);
-        var reader = new StreamReader(_httpContext.Response.Body);
-        var text = await reader.ReadToEndAsync();
+        using var activity = new Activity("request").SetIdFormat(ActivityIdFormat.W3C).Start();
 
-        return JsonSerializer.Deserialize<Response<object>>(
-            text,
-            new JsonSerializerOptions { PropertyNamingPolicy = null }
+        await Handle(new InvalidDataException("Unexpected error"));
+
+        TraceIdOf(await GetProblem()).Should().Be(activity.TraceId.ToHexString());
+    }
+
+    [Test]
+    public async Task TryHandleAsync_WithoutActiveTrace_ReturnsRequestIdentifier()
+    {
+        _httpContext.TraceIdentifier = "0HN-REQUEST";
+
+        await Handle(new InvalidDataException("Unexpected error"));
+
+        TraceIdOf(await GetProblem()).Should().Be("0HN-REQUEST");
+    }
+
+    [Test]
+    public async Task TryHandleAsync_ServerError_LogsTheExceptionWithItsStackTrace()
+    {
+        var exception = new InvalidDataException("Unexpected error");
+
+        await Handle(exception);
+
+        _loggerMock.Verify(
+            logger => logger.Log(
+                LogLevel.Error,
+                It.IsAny<EventId>(),
+                It.IsAny<It.IsAnyType>(),
+                exception,
+                It.IsAny<Func<It.IsAnyType, Exception?, string>>()
+            ),
+            Times.Once
         );
     }
+
+    private static string? TraceIdOf(ProblemDetails problem) =>
+        problem.Extensions.TryGetValue(ErrorTrace.ExtensionName, out var value) ? value?.ToString() : null;
+
+    private async Task<string> ReadBody()
+    {
+        _httpContext.Response.Body.Seek(0, SeekOrigin.Begin);
+        using var reader = new StreamReader(_httpContext.Response.Body, leaveOpen: true);
+        return await reader.ReadToEndAsync();
+    }
+
+    private async Task<ProblemDetails> GetProblem() =>
+        JsonSerializer.Deserialize<ProblemDetails>(await ReadBody())!;
 
     private async Task Handle(Exception exception)
     {
-        var handler = new ExceptionHandler(_loggerMock.Object);
-
-        var handled = await handler.TryHandleAsync(
-            _httpContext,
-            exception,
-            CancellationToken.None
+        var handler = new ExceptionHandler(
+            _loggerMock.Object,
+            _services.GetRequiredService<IProblemDetailsService>()
         );
+
+        var handled = await handler.TryHandleAsync(_httpContext, exception, CancellationToken.None);
 
         handled.Should().BeTrue();
     }

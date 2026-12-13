@@ -13,6 +13,7 @@ using UCB_Hold.Server.Modules.Usuarios;
 using UCB_Hold.Server.Shared.Caching;
 using UCB_Hold.Server.Shared.Configuration;
 using UCB_Hold.Server.Shared.Email;
+using UCB_Hold.Server.Shared.Observability;
 using UCB_Hold.Server.Shared.Persistence.RowLevelSecurity;
 using UCB_Hold.Server.Shared.Search;
 using UCB_Hold.Server.Shared.Security;
@@ -52,7 +53,7 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddExceptionHandler<ExceptionHandler>();
+builder.Services.AddObservability();
 builder.Services.AddSwaggerGen(options =>
 {
     options.AddSecurityDefinition(
@@ -142,7 +143,7 @@ if (!app.Environment.IsDevelopment() && useHttpsRedirection)
 app.UseSecurityHeaders();
 
 app.UseCors(FrontendCorsPolicy);
-app.UseExceptionHandler(_ => { });
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {

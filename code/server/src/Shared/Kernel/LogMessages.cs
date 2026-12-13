@@ -58,6 +58,7 @@ public static partial class LogMessages
     )]
     public static partial void UnhandledException(
         this ILogger logger,
+        Exception exception,
         string exceptionType,
         string traceId
     );
