@@ -56,6 +56,20 @@ Validation and domain failures preserve the same structure:
 }
 ```
 
+Unexpected errors follow [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457) with the `application/problem+json` media type. `detail` is a safe message for the user and never contains internal exception data. `traceId` is the W3C trace identifier of the request; the same value appears in the server log entry that holds the full exception.
+
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.6.1",
+  "title": "An error occurred while processing your request.",
+  "status": 500,
+  "detail": "Error interno del servidor. Por favor intenta de nuevo más tarde.",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
+}
+```
+
+The web client shows that identifier as the error code of any `5xx` response, so a reported failure can be located in the logs.
+
 | Status                  | Meaning                                           |
 | ----------------------- | ------------------------------------------------- |
 | `200 OK`                | Request completed successfully.                   |
@@ -205,7 +219,7 @@ The contract responsible is linked to an active user through `CarnetJefeCarrera`
 
 Module `Api` layers accept purpose-specific request DTOs and return DTOs rather than persistence entities. Authentication requests contain only email and password. JWT claims contain only the subject identifier, role, token identifier, and issuance metadata; names and email addresses are excluded. The default user mapper omits password hashes, profile images, identity-card images, and signatures; only the authenticated profile flow explicitly decrypts and returns that user's documents. Login, refresh, administrative lists, cache entries, and generic user reads do not contain those documents.
 
-Application services enforce ownership and role rules before calling persistence. Each module's `Domain` owns its entities, its `Infrastructure` owns EF Core persistence, and `Shared` provides cache, protected storage, and external integrations. `Domain` namespaces have no dependency on `Application`, `Infrastructure`, or `Api`. Stored contract HTML is allowlist-sanitized by the server and rendered through Angular's sanitizer without a trust bypass. Unhandled exceptions return generic messages and logs contain only the exception type and request trace identifier. CI verifies these dependency and DTO boundaries and rejects a database schema containing dumped table data.
+Application services enforce ownership and role rules before calling persistence. Each module's `Domain` owns its entities, its `Infrastructure` owns EF Core persistence, and `Shared` provides cache, protected storage, and external integrations. `Domain` namespaces have no dependency on `Application`, `Infrastructure`, or `Api`. Stored contract HTML is allowlist-sanitized by the server and rendered through Angular's sanitizer without a trust bypass. Unhandled exceptions return generic messages; the server log keeps the exception with its stack trace, linked to the response by its trace identifier, while expected `4xx` exceptions log only their type and trace identifier. CI verifies these dependency and DTO boundaries and rejects a database schema containing dumped table data.
 
 `GET /api/configuracion/responsables?buscar=nombre` is root-only. It returns up to 30 active, non-blocked users as `{ Carnet, Nombre }`, ordered by name. Search accepts up to 100 characters and matches name parts case-insensitively. Refine the query for additional results. The schema stores `configuraciones_sistema.carnet_jefe_carrera` as a nullable foreign key to `usuarios.carnet`.
 

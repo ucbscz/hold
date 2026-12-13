@@ -265,6 +265,18 @@ When email delivery is disabled, accounts can be created but local verification 
 
 The frontend runtime image contains only the compiled Angular output served by unprivileged Nginx. Development-only build dependencies are not copied into the production image. Run `npm audit --omit=dev` as the release security gate; also review the full `npm audit` report when updating Angular tooling.
 
+## Logs and Error Codes
+
+The API writes logs to standard output; the `Shared/Observability` module turns every unhandled exception into a Problem Details response and links it to the log through the request trace identifier. Production uses the JSON console formatter configured in `Logging:Console` of `appsettings.json`: one JSON object per line with UTC timestamp, level, category, event id, message, exception and the `TraceId` and `SpanId` scopes. Development uses the single-line text formatter from `appsettings.Development.json`. Production records warnings and errors only; raise `Logging:LogLevel:Default` through an environment variable such as `Logging__LogLevel__Default=Information` while diagnosing a problem.
+
+When a user reports an error code, search for it in the service journal:
+
+```bash
+journalctl -u reservas-backend --since "1 hour ago" -o cat | grep <error-code>
+```
+
+Follow new entries with `journalctl -u reservas-backend -f -o cat`, or keep only errors with `journalctl -u reservas-backend -o cat | grep '"LogLevel":"Error"'`. In Docker, use `docker logs ucb_server 2>&1 | grep <error-code>`. The journal handles rotation and retention; set limits with `SystemMaxUse` in `/etc/systemd/journald.conf`. Logs never contain passwords, tokens or document contents; do not attach raw logs to public issues.
+
 ## Empty Database Setup
 
 Create the database:
@@ -299,6 +311,7 @@ The release never contains production data or full backups. Keep operational bac
 | `Failed to read index HTML file`       | Run `npm run brand`, or use `npm start`/`npm run build` instead of calling `ng` directly.          |
 | Frontend dependencies are missing      | Run `npm install` from `code/client`.                                                              |
 | Docker backend restarts                | Inspect logs with `docker logs -f ucb_server`.                                                     |
+| The app shows `Código de error: <id>`  | Search the identifier in the logs as described in [Logs and Error Codes](#logs-and-error-codes).   |
 | `Could not load file or assembly`      | Stop the service and publish into an empty folder; never copy a new build over an old one.         |
 | `TypeLoadException` from `Npgsql`      | Keep `Npgsql` on the same major version as `Npgsql.EntityFrameworkCore.PostgreSQL`.                |
 | Data Protection material missing       | Provision the required runtime secrets through the private operational process.                    |

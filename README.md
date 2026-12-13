@@ -108,7 +108,7 @@ code/server/src/
 |       |-- Application/     DTOs, mappers, validators and services
 |       |-- Infrastructure/  Repositories, EF Core configuration and jobs
 |       `-- Api/             Controllers and HTTP security
-`-- Shared/             Kernel, persistence, caching, search, email, jobs, security and web building blocks
+`-- Shared/             Kernel, persistence, caching, search, email, jobs, observability, security and web building blocks
 ```
 
 Modules form an acyclic graph and depend only on modules below them: `Auditoria`, `Notificaciones`, `Usuarios`, `Configuracion`, `Inventario`, `Mantenimientos`, `Prestamos`. When a lower module needs data or reactions from a higher one, it declares an interface in its `Application` layer and the higher module implements it, as with audit entity names, administrator recipients, cascades on user or equipment deletion, equipment loan history and loan occupancy for maintenance.

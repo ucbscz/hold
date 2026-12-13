@@ -72,13 +72,14 @@ A pull request should include:
 
 ## Code Expectations
 
-| Area            | Standard                                                                                   |
-| --------------- | ------------------------------------------------------------------------------------------ |
-| Frontend        | Use existing Angular and Feature-Sliced Design boundaries. Keep files in `kebab-case`.     |
-| Backend         | Keep business rules in services, validations explicit and persistence behind repositories. |
-| Tests           | Add or update tests when behavior, permissions or data rules change.                       |
-| Documentation   | Keep examples current and avoid environment-specific secrets.                              |
-| Generated files | Do not commit local reports, build output, caches or database backups.                     |
+| Area            | Standard                                                                                                                                                                                                                                            |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend        | Use existing Angular and Feature-Sliced Design boundaries. Keep files in `kebab-case`.                                                                                                                                                              |
+| Backend         | Keep business rules in services, validations explicit and persistence behind repositories.                                                                                                                                                          |
+| Tests           | Add or update tests when behavior, permissions or data rules change.                                                                                                                                                                                |
+| Documentation   | Keep examples current and avoid environment-specific secrets.                                                                                                                                                                                       |
+| Generated files | Do not commit local reports, build output, caches or database backups.                                                                                                                                                                              |
+| Errors and logs | Return expected failures as `Result`; let unexpected exceptions reach `Shared/Observability`, which logs them and answers with Problem Details and a `traceId`. Declare log events in `LogMessages` and never log credentials, tokens or documents. |
 
 ## Dependencies
 
