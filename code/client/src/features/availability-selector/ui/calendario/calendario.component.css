@@ -139,8 +139,8 @@
 }
 
 .availability-selector__day--range {
-  border-color: #c79a00;
-  background: #fff0a3;
+  border-color: var(--brand-strong);
+  background: var(--brand-soft);
 }
 
 .availability-selector__day--selected {
