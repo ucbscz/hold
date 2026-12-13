@@ -79,14 +79,14 @@ The repository is organized around a small monorepo layout:
 
 The frontend follows Feature-Sliced Design with its layers directly under `code/client/src`. Each slice exposes a public `index.ts`; slices import only from lower layers, and entity-to-entity references use the `@x` cross-import API.
 
-| Layer      | Responsibility                                                   |
-| ---------- | ---------------------------------------------------------------- |
-| `app`      | Bootstrap component, routing, guards and HTTP interceptors.      |
-| `pages`    | Routed screens and page-level composition.                       |
-| `widgets`  | Reusable application sections such as navigation and sidebars.   |
-| `features` | User actions and business flows.                                 |
-| `entities` | Domain models, API services and entity-specific UI.              |
-| `shared`   | Cross-cutting utilities, directives, primitives and reusable UI. |
+| Layer      | Responsibility                                                         |
+| ---------- | ---------------------------------------------------------------------- |
+| `app`      | Bootstrap component, routing, functional guards and HTTP interceptors. |
+| `pages`    | Routed screens and page-level composition.                             |
+| `widgets`  | Reusable application sections such as navigation and sidebars.         |
+| `features` | User actions and business flows.                                       |
+| `entities` | Domain models, API services and entity-specific UI.                    |
+| `shared`   | Cross-cutting utilities, directives, primitives and reusable UI.       |
 
 Deployment-specific configuration lives in the `shared/config` segment and contains no logic: `brand` (organization name, labels, colors, fonts and asset paths), `region` (locale and time zone) and `external-services` (identity provider, network provider and blocked image origins).
 
