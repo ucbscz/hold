@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using UCB_Hold.Server.Modules.Configuracion.Application;
+using UCB_Hold.Server.Modules.Configuracion.Domain;
 using UCB_Hold.Server.Modules.Prestamos.Domain;
 using UCB_Hold.Server.Shared.Persistence;
 
@@ -91,30 +92,35 @@ public class PrestamoValidator : AbstractValidator<PrestamoDto>
     private void AddHorarioRules(IConfiguracionProvider configRepository)
     {
         RuleFor(p => p)
-            .MustAsync(async (p, cancellationToken) =>
-            {
-                if (!p.FechaPrestamoEsperada.HasValue || !p.FechaDevolucionEsperada.HasValue)
-                    return true;
-
-                var config = await configRepository.GetConfiguracion(cancellationToken);
-                var duracion = p.FechaDevolucionEsperada.Value - p.FechaPrestamoEsperada.Value;
-                return duracion >= TimeSpan.FromMinutes(config.TiempoMinimoReservaMinutos);
-            })
+            .MustAsync((p, cancellationToken) => CumpleConfiguracion(
+                p,
+                configRepository,
+                (inicio, fin, config) => fin - inicio >= TimeSpan.FromMinutes(config.TiempoMinimoReservaMinutos),
+                cancellationToken
+            ))
             .WithMessage(p => "El préstamo no cumple la duración mínima requerida");
 
         RuleFor(p => p)
-            .MustAsync(async (p, cancellationToken) =>
-            {
-                if (!p.FechaPrestamoEsperada.HasValue || !p.FechaDevolucionEsperada.HasValue)
-                    return true;
-
-                var config = await configRepository.GetConfiguracion(cancellationToken);
-                return _horario.EsValido(
-                    p.FechaPrestamoEsperada.Value,
-                    p.FechaDevolucionEsperada.Value,
-                    config
-                );
-            })
+            .MustAsync((p, cancellationToken) => CumpleConfiguracion(
+                p,
+                configRepository,
+                _horario.EsValido,
+                cancellationToken
+            ))
             .WithMessage(_horario.Mensaje);
+    }
+
+    private static async Task<bool> CumpleConfiguracion(
+        PrestamoDto prestamo,
+        IConfiguracionProvider configRepository,
+        Func<DateTime, DateTime, ConfiguracionSistema, bool> regla,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!prestamo.FechaPrestamoEsperada.HasValue || !prestamo.FechaDevolucionEsperada.HasValue)
+            return true;
+
+        var config = await configRepository.GetConfiguracion(cancellationToken);
+        return regla(prestamo.FechaPrestamoEsperada.Value, prestamo.FechaDevolucionEsperada.Value, config);
     }
 }
