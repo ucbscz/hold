@@ -91,7 +91,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
         var notifications = new NotificacionService(new NotificacionRepository(db), queries);
         var emailDelivery = new EmailDeliveryService(
             new DisabledEmailSender(),
-            Options.Create(new EmailSettings())
+            Options.Create(TestBranding.Settings)
         );
         var verification = new VerificacionCorreoService(
             authRepository,
@@ -391,7 +391,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
             authRepository,
             new EmailDeliveryService(
                 new DisabledEmailSender(),
-                Options.Create(new EmailSettings())
+                Options.Create(TestBranding.Settings)
             ),
             Options.Create(TestAuthenticationSettings)
         );

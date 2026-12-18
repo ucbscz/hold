@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using UCB_Hold.Server.Modules.Usuarios.Api;
 using UCB_Hold.Server.Modules.Usuarios.Application;
+using UCB_Hold.Server.Shared.Configuration;
 using UCB_Hold.Server.Shared.Email;
 using UCB_Hold.Server.Shared.Web;
 
@@ -84,12 +85,12 @@ internal sealed class ExternalServiceRegistrationTests
     }
 
     [Test]
-    public async Task EmailDeliveryService_ComposesMessageFromConfiguredSenderName()
+    public async Task EmailDeliveryService_ComposesSubjectFromProductName()
     {
         var sender = new RecordingEmailSender();
         var service = new EmailDeliveryService(
             sender,
-            Options.Create(new EmailSettings { SenderName = "Plataforma" })
+            Options.Create(new BrandingSettings { ProductName = "Plataforma" })
         );
 
         await service.SendPasswordReset(

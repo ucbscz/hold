@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.Extensions.Options;
+using UCB_Hold.Server.Shared.Configuration;
 using UCB_Hold.Server.Shared.Email;
 
 namespace UCB_Hold.Server.Modules.Usuarios.Application;
@@ -7,12 +8,12 @@ namespace UCB_Hold.Server.Modules.Usuarios.Application;
 public sealed class EmailDeliveryService
 {
     private readonly IEmailSender _sender;
-    private readonly string _senderName;
+    private readonly string _productName;
 
-    public EmailDeliveryService(IEmailSender sender, IOptions<EmailSettings> settings)
+    public EmailDeliveryService(IEmailSender sender, IOptions<BrandingSettings> branding)
     {
         _sender = sender;
-        _senderName = settings.Value.SenderName;
+        _productName = branding.Value.ProductName;
     }
 
     public bool IsEnabled => _sender.IsEnabled;
@@ -26,7 +27,7 @@ public sealed class EmailDeliveryService
         _sender.Send(
             new EmailMessage(
                 recipient,
-                Format(EmailTemplates.VerificationSubject, _senderName),
+                Format(EmailTemplates.VerificationSubject, _productName),
                 Format(EmailTemplates.VerificationBody, lifetime.TotalHours, verificationUrl)
             ),
             cancellationToken
@@ -41,7 +42,7 @@ public sealed class EmailDeliveryService
         _sender.Send(
             new EmailMessage(
                 recipient,
-                Format(EmailTemplates.PasswordResetSubject, _senderName),
+                Format(EmailTemplates.PasswordResetSubject, _productName),
                 Format(EmailTemplates.PasswordResetBody, resetCode, lifetime.TotalMinutes)
             ),
             cancellationToken
