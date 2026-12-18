@@ -4,6 +4,7 @@ using FluentValidation;
 using EquipoEntity = UCB_Hold.Server.Modules.Inventario.Domain.Equipo;
 using UCB_Hold.Server.Modules.Auditoria.Application;
 using UCB_Hold.Server.Modules.Inventario.Infrastructure;
+using UCB_Hold.Server.Shared.Configuration;
 using UCB_Hold.Server.Shared.Kernel;
 
 namespace UCB_Hold.Server.Modules.Inventario.Application;
@@ -13,6 +14,7 @@ public class EquipoService : Service<EquipoEntity, EquipoRepository, EquipoDto>
     private readonly AuditLogService _audit;
     private readonly EquipmentLabels _labels;
     private readonly IHistorialPrestamosEquipo _historial;
+    private readonly RegionClock _clock;
 
     public EquipoService(
         EquipoRepository repository,
@@ -20,13 +22,15 @@ public class EquipoService : Service<EquipoEntity, EquipoRepository, EquipoDto>
         IValidator<EquipoDto> validator,
         AuditLogService audit,
         EquipmentLabels labels,
-        IHistorialPrestamosEquipo historial
+        IHistorialPrestamosEquipo historial,
+        RegionClock clock
     )
         : base(repository, validator, mapper, audit)
     {
         _audit = audit;
         _labels = labels;
         _historial = historial;
+        _clock = clock;
     }
 
     public override async Task<Result<EquipoDto>> Create(EquipoDto dto)
@@ -38,7 +42,7 @@ public class EquipoService : Service<EquipoEntity, EquipoRepository, EquipoDto>
 
         var entity = MapToEntity(dto);
         entity.CodigoImt = await Repository.GetMaxCodigoImt() + 1;
-        entity.FechaIngresoEquipo = DateOnly.FromDateTime(DateTime.Now);
+        entity.FechaIngresoEquipo = _clock.DateOf(DateTime.UtcNow);
 
         entity.CodigoUcb = string.IsNullOrWhiteSpace(entity.CodigoUcb) ? null : entity.CodigoUcb.Trim().ToUpperInvariant();
         if (entity.CodigoUcb != null && await Repository.ExistsByCodigoUcb(entity.CodigoUcb))

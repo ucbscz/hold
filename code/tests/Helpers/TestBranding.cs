@@ -32,7 +32,9 @@ internal static class TestBranding
         UtcOffsetHours = -4,
     };
 
-    public static HorarioReserva Horario => new(new RegionClock(Options.Create(Region)));
+    public static RegionClock Clock => new(Options.Create(Region));
+
+    public static HorarioReserva Horario => new(Clock);
 
     public static EquipmentLabels Labels => new(Options.Create(Settings));
 

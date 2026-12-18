@@ -24,6 +24,8 @@ public sealed class RegionClock
         return TimeZoneInfo.ConvertTimeFromUtc(utc, _timeZone);
     }
 
+    public DateOnly DateOf(DateTime value) => DateOnly.FromDateTime(ToLocal(value));
+
     private static TimeZoneInfo Resolve(RegionSettings settings)
     {
         try

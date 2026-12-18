@@ -30,7 +30,7 @@ internal class EquipoServiceTests : ServiceTest<EquipoService>
             new UsuarioReadRepository(db)
         );
 
-        return new EquipoService(repo, mapper, validator, audit, TestBranding.Labels, new HistorialPrestamosEquipo(db));
+        return new EquipoService(repo, mapper, validator, audit, TestBranding.Labels, new HistorialPrestamosEquipo(db), TestBranding.Clock);
     }
 
     [SetUp]
