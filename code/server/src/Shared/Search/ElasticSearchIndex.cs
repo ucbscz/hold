@@ -36,7 +36,7 @@ public sealed class ElasticSearchIndex<TDocument> : ISearchIndex<TDocument>
     public async Task<Result<IReadOnlyCollection<int>>> Search(SearchQuery query)
     {
         var response = await _client.SearchAsync<TDocument>(search =>
-            search.Index(IndexName).Size(query.Size).Query(root => BuildTextQuery(root, query))
+            search.Indices(IndexName).Size(query.Size).Query(root => BuildTextQuery(root, query))
         );
 
         if (!response.IsValidResponse)
