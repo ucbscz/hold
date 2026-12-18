@@ -33,9 +33,11 @@ import { extractErrorMessage } from '@shared/lib/error';
 import { AuditPanelComponent } from '@entities/audit-log';
 import { MantenimientosCrearComponent } from '../mantenimientos-crear/mantenimientos-crear.component';
 import { DetallesMantenimientoComponent } from './detalles-mantenimiento/detalles-mantenimiento.component';
+import { MoneyPipe } from '@shared/lib/money';
 @Component({
   selector: 'app-mantenimientos-tabla',
   imports: [
+    MoneyPipe,
     ColumnaOrdenableComponent,
     AdminTabsComponent,
     StickyScrollDirective,

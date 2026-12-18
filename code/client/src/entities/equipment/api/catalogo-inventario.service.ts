@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { environment } from '@shared/config';
+import { environment, REGION } from '@shared/config';
 import { ApiResponse, extractApiValue } from '@shared/api';
 import { map } from 'rxjs';
 
@@ -24,7 +24,7 @@ export class CatalogoInventarioService {
       .pipe(
         map((r) =>
           extractApiValue(r, []).sort((a, b) =>
-            a.Nombre.localeCompare(b.Nombre, 'es'),
+            a.Nombre.localeCompare(b.Nombre, REGION.locale),
           ),
         ),
       );

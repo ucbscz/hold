@@ -21,6 +21,7 @@ import {
   EquipmentImagePlaceholderComponent,
   MostrarerrorComponent,
 } from '@shared/ui';
+import { MoneyPipe } from '@shared/lib/money';
 
 const MINIMUM_CART_QUANTITY = 1;
 const FALLBACK_MAXIMUM_QUANTITY = 99;
@@ -28,6 +29,7 @@ const FALLBACK_MAXIMUM_QUANTITY = 99;
 @Component({
   selector: 'app-objeto',
   imports: [
+    MoneyPipe,
     InspeccionEquipoComponent,
     CommonModule,
     MostrarerrorComponent,

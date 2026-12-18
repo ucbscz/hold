@@ -256,7 +256,7 @@
 }
 .site-footer__content p {
   margin: 0;
-  font-family: "Manrope", sans-serif;
+  font-family: var(--font);
   font-weight: 500;
   letter-spacing: 0.02em;
 }
@@ -278,7 +278,7 @@
 .no-results__text {
   font-size: 0.875rem;
   color: #8f9195;
-  font-family: "Manrope", sans-serif;
+  font-family: var(--font);
   font-weight: 500;
   margin: 0;
 }
@@ -288,7 +288,7 @@
   align-items: center;
   gap: 0.5rem;
   margin: 2rem 0;
-  font-family: "Manrope", sans-serif;
+  font-family: var(--font);
 }
 .pagination__numbers {
   display: flex;

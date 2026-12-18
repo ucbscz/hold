@@ -36,7 +36,7 @@
               <td>{{ mueble.NombreAmbiente || "Sin ambiente asignado" }}</td>
               <td>{{ mueble.Ubicacion }}</td>
               <td class="precio-column">
-                Bs {{ mueble.Costo | number: "1.2-2" }}
+                {{ mueble.Costo | money }}
               </td>
               <td>{{ mueble.NumeroGaveteros || "N/A" }}</td>
               <td>

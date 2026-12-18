@@ -1,3 +1,4 @@
+import { REGION } from '@shared/config';
 import {
   Component,
   DestroyRef,
@@ -45,6 +46,7 @@ import {
   styleUrls: ['./admin-configuraciones.component.css'],
 })
 export class AdminConfiguracionesComponent implements OnInit {
+  protected readonly currencySymbol = REGION.currencySymbol;
   private readonly configuracionService = inject(ConfiguracionService);
 
   @ViewChild(NgForm) form?: NgForm;

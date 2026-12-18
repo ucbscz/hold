@@ -41,7 +41,7 @@
               <td>{{ accesorio.tipo }}</td>
               <td>{{ accesorio.codigo_imt }}</td>
               <td class="precio-column">
-                {{ accesorio.precio | currency: "Bs " : "symbol" : "1.2-2" }}
+                {{ accesorio.precio | money }}
               </td>
               <td class="actions-column">
                 <button

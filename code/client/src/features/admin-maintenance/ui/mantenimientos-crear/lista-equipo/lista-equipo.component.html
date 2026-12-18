@@ -87,9 +87,7 @@
             <td>{{ equipo.Ubicacion }}</td>
             <td>{{ equipo.CodigoImt }}</td>
             <td class="precio-column">
-              {{
-                equipo.CostoReferencia | currency: "Bs " : "symbol" : "1.2-2"
-              }}
+              {{ equipo.CostoReferencia | money }}
             </td>
             <td class="actions-column">
               {{ equipoMarcado(equipo) ? "Seleccionado" : "Disponible" }}

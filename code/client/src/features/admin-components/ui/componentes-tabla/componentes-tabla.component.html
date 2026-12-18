@@ -39,10 +39,7 @@
               <td>{{ componente.Tipo }}</td>
               <td>{{ componente.CodigoImtEquipo }}</td>
               <td class="precio-column">
-                {{
-                  componente.PrecioReferencia
-                    | currency: "Bs " : "symbol" : "1.2-2"
-                }}
+                {{ componente.PrecioReferencia | money }}
               </td>
               <td class="actions-column">
                 <button

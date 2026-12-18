@@ -1,4 +1,4 @@
-import { INVENTORY_LABELS } from '@shared/config';
+import { INVENTORY_LABELS, REGION } from '@shared/config';
 import { CommonModule } from '@angular/common';
 import {
   Component,
@@ -21,10 +21,12 @@ import {
   OpcionSelect,
 } from '@shared/ui';
 import { MantenimientosServiceEquipos } from '../../../model/mantenimientos-equipos.service';
+import { MoneyPipe } from '@shared/lib/money';
 
 @Component({
   selector: 'app-lista-equipo',
   imports: [
+    MoneyPipe,
     ColumnaOrdenableComponent,
     CommonModule,
     FormsModule,
@@ -136,7 +138,7 @@ export class ListaEquipoComponent extends Tabla {
               ]),
           ),
         )
-          .sort((a, b) => a[1].localeCompare(b[1], 'es'))
+          .sort((a, b) => a[1].localeCompare(b[1], REGION.locale))
           .map(([value, label]) => ({ value, label }));
         this.buscar();
       },

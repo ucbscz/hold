@@ -13,14 +13,14 @@
   opacity: 0.35;
 }
 .cart-empty__title {
-  font-family: "Manrope", sans-serif;
+  font-family: var(--font);
   font-size: 1rem;
   font-weight: 600;
   color: #6b7786;
   margin: 0;
 }
 .cart-empty__subtitle {
-  font-family: "Manrope", sans-serif;
+  font-family: var(--font);
   font-size: 0.875rem;
   color: #8f9195;
   font-weight: 500;

@@ -21,7 +21,7 @@
   margin: 0;
   font-size: 0.95rem;
   font-weight: 500;
-  font-family: "Manrope", sans-serif;
+  font-family: var(--font);
   color: #fff;
   background: rgba(255, 255, 255, 0.15);
   backdrop-filter: blur(8px);

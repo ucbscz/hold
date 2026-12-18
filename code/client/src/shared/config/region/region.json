@@ -2,5 +2,6 @@
   "locale": "es-BO",
   "angularLocale": "es",
   "timeZone": "America/La_Paz",
-  "utcOffset": "-0400"
+  "utcOffset": "-0400",
+  "currencySymbol": "Bs"
 }

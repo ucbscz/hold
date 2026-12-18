@@ -5,7 +5,7 @@
     0 4px 20px rgba(0, 0, 0, 0.12),
     0 1px 4px rgba(0, 0, 0, 0.06) !important;
   border: 1px solid #e2e8f0 !important;
-  font-family: "Manrope", system-ui, sans-serif !important;
+  font-family: var(--font) !important;
   overflow: hidden !important;
   width: 308px !important;
   padding: 0 !important;
@@ -51,7 +51,7 @@
   left: auto !important;
   transform: none !important;
   width: auto !important;
-  font-family: "Manrope", system-ui, sans-serif !important;
+  font-family: var(--font) !important;
   font-weight: 600 !important;
   font-size: 0.95rem !important;
   color: #333 !important;
@@ -63,7 +63,7 @@
 }
 
 .flatpickr-current-month .flatpickr-monthDropdown-months {
-  font-family: "Manrope", system-ui, sans-serif !important;
+  font-family: var(--font) !important;
   font-weight: 600 !important;
   font-size: 0.95rem !important;
   color: #333 !important;
@@ -75,14 +75,14 @@
   padding: 0 !important;
 }
 .flatpickr-current-month input.cur-year {
-  font-family: "Manrope", system-ui, sans-serif !important;
+  font-family: var(--font) !important;
   font-weight: 600 !important;
   font-size: 0.95rem !important;
   color: #333 !important;
 }
 
 .flatpickr-current-month .cur-month {
-  font-family: "Manrope", system-ui, sans-serif !important;
+  font-family: var(--font) !important;
   font-weight: 600 !important;
   font-size: 0.95rem !important;
   color: #333 !important;
@@ -165,7 +165,7 @@
 }
 span.flatpickr-weekday {
   background: transparent !important;
-  font-family: "Manrope", system-ui, sans-serif !important;
+  font-family: var(--font) !important;
   font-size: 0.65rem !important;
   font-weight: 500 !important;
   color: #888 !important;
@@ -189,7 +189,7 @@ span.flatpickr-weekday {
   max-width: 36px !important;
   height: 36px !important;
   line-height: 36px !important;
-  font-family: "Manrope", system-ui, sans-serif !important;
+  font-family: var(--font) !important;
   font-size: 0.82rem !important;
   font-weight: 500 !important;
   color: #333 !important;

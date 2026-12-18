@@ -17,9 +17,11 @@ import { StickyScrollDirective } from '@shared/lib/directives';
 import { extractErrorMessage } from '@shared/lib/error';
 import { AuditPanelComponent } from '@entities/audit-log';
 import { ComponentesFormularioComponent } from '../componentes-formulario/componentes-formulario.component';
+import { MoneyPipe } from '@shared/lib/money';
 @Component({
   selector: 'app-componentes-tabla',
   imports: [
+    MoneyPipe,
     ColumnaOrdenableComponent,
     AdminTabsComponent,
     StickyScrollDirective,

@@ -20,10 +20,11 @@ import { Subscription, finalize } from 'rxjs';
 import { ImageCacheService } from '@shared/lib/image';
 import { INVENTORY_LABELS } from '@shared/config';
 import { EquipmentImagePlaceholderComponent } from '@shared/ui';
+import { MoneyPipe } from '@shared/lib/money';
 
 @Component({
   selector: 'app-inspeccion-equipo',
-  imports: [CommonModule, EquipmentImagePlaceholderComponent],
+  imports: [MoneyPipe, CommonModule, EquipmentImagePlaceholderComponent],
   template: `
     <dialog
       #modal
@@ -72,7 +73,7 @@ import { EquipmentImagePlaceholderComponent } from '@shared/ui';
             </div>
             <div>
               <dt>Costo de referencia</dt>
-              <dd>{{ grupo.CostoPromedio | number: '1.2-2' }} Bs</dd>
+              <dd>{{ grupo.CostoPromedio | money }}</dd>
             </div>
             <div>
               <dt>Préstamo máximo</dt>
@@ -94,9 +95,7 @@ import { EquipmentImagePlaceholderComponent } from '@shared/ui';
             </summary>
             <p>{{ c.Modelo }} · {{ c.Tipo }}</p>
             <p>{{ c.Descripcion || 'Sin descripción' }}</p>
-            <p>
-              Costo de referencia: {{ c.PrecioReferencia | number: '1.2-2' }} Bs
-            </p>
+            <p>Costo de referencia: {{ c.PrecioReferencia | money }}</p>
           </details>
         } @empty {
           @if (!cargando) {

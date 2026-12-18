@@ -1,4 +1,4 @@
-import { INVENTORY_LABELS } from '@shared/config';
+import { INVENTORY_LABELS, REGION } from '@shared/config';
 import { Component, inject, OnInit } from '@angular/core';
 import {
   Equipos,
@@ -33,6 +33,7 @@ export class EquiposFormularioComponent
   implements OnInit
 {
   protected readonly etiquetas = INVENTORY_LABELS;
+  protected readonly currencySymbol = REGION.currencySymbol;
   private readonly equipoService = inject(EquipoService);
   private readonly grupoEquipoService = inject(GrupoequipoService);
   private readonly gaveteroService = inject(GaveteroService);

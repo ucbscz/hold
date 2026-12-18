@@ -18,9 +18,11 @@ import { extractErrorMessage } from '@shared/lib/error';
 import { GaveterosInlineComponent } from '@entities/locker';
 import { AuditPanelComponent } from '@entities/audit-log';
 import { MueblesFormularioComponent } from '../muebles-formulario/muebles-formulario.component';
+import { MoneyPipe } from '@shared/lib/money';
 @Component({
   selector: 'app-muebles-tabla',
   imports: [
+    MoneyPipe,
     ColumnaOrdenableComponent,
     AdminTabsComponent,
     StickyScrollDirective,
