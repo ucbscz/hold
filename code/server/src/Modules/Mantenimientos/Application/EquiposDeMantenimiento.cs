@@ -1,12 +1,14 @@
 using UCB_Hold.Server.Modules.Inventario.Application;
 using UCB_Hold.Server.Modules.Mantenimientos.Domain;
+using UCB_Hold.Server.Shared.Configuration;
 
 namespace UCB_Hold.Server.Modules.Mantenimientos.Application;
 
 public class EquiposDeMantenimiento(
     IMantenimientoRepository repository,
     IEquipoConsultas equipos,
-    IOcupacionPorPrestamos prestamos
+    IOcupacionPorPrestamos prestamos,
+    RegionClock clock
 )
 {
     public async Task<bool> HayConflicto(MantenimientoDto dto, int? excludedMaintenanceId)
@@ -17,11 +19,12 @@ public class EquiposDeMantenimiento(
             return false;
         if (codigos.Length == 0)
             return false;
-        if (await prestamos.HayPrestamoEnRango(codigos, start, end))
+        var (inicio, fin) = PeriodoMantenimiento.Intervalo(clock.ToLocal(start), clock.ToLocal(end), clock.Zona);
+        if (await prestamos.HayPrestamoEnRango(codigos, inicio, fin))
             return true;
 
         var ids = await equipos.IdsPorCodigoImt(codigos);
-        return await repository.HayMantenimientoEnRango(ids.Values, start, end, excludedMaintenanceId);
+        return await repository.HayMantenimientoEnRango(ids.Values, inicio, fin, excludedMaintenanceId);
     }
 
     public async Task Agregar(int mantenimientoId, MantenimientoDto dto) =>

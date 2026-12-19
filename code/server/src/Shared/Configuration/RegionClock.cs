@@ -15,6 +15,8 @@ public sealed class RegionClock
 
     public string Name { get; }
 
+    public TimeZoneInfo Zona => _timeZone;
+
     public DateTime ToLocal(DateTime value)
     {
         if (value.Kind == DateTimeKind.Unspecified)

@@ -22,7 +22,7 @@ public class EmpresaMantenimientoRepositoryTests
         _dbContext = (await TestDatabase.Create()).NewContext();
         _mapper = new EmpresaMantenimientoMapper();
         var mantenimientoMapper = new MantenimientoMapper();
-        var mantenimientoRepository = new MantenimientoRepository(_dbContext, mantenimientoMapper, new EquipoConsultas(_dbContext));
+        var mantenimientoRepository = new MantenimientoRepository(_dbContext, mantenimientoMapper, new EquipoConsultas(_dbContext), TestBranding.Clock);
         _repository = new EmpresaMantenimientoRepository(_dbContext, _mapper, mantenimientoRepository);
     }
 

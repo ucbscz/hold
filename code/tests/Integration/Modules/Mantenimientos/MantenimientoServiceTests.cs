@@ -92,6 +92,20 @@ internal class MantenimientoServiceTests : ServiceTest<IServiceProvider>
     }
 
     [Test]
+    public async Task HayConflicto_LoanInTheEveningOfTheMaintenanceDay_ReturnsTrue()
+    {
+        var medianocheLocal = new DateTime(2030, 1, 7, 4, 0, 0, DateTimeKind.Utc);
+        await AddLoan(EstadoPrestamo.Aprobado, medianocheLocal.AddHours(21), medianocheLocal.AddHours(22));
+        var dto = Dto();
+        dto.FechaMantenimiento = medianocheLocal;
+        dto.FechaFinalMantenimiento = medianocheLocal;
+
+        var result = await Sut.GetRequiredService<EquiposDeMantenimiento>().HayConflicto(dto, null);
+
+        result.Should().BeTrue();
+    }
+
+    [Test]
     public async Task HayConflicto_ApprovedLoanForEquipment_ReturnsTrue()
     {
         await AddLoan(EstadoPrestamo.Aprobado);
@@ -194,7 +208,7 @@ internal class MantenimientoServiceTests : ServiceTest<IServiceProvider>
         row.NombreEmpresaMantenimiento.Should().Be("TechFix");
     }
 
-    private async Task AddLoan(EstadoPrestamo estado)
+    private async Task AddLoan(EstadoPrestamo estado, DateTime? inicio = null, DateTime? fin = null)
     {
         Db.Usuarios.Add(new Usuario { Carnet = "U001", Email = "u001@ucb.edu.bo", IdCarrera = 1 });
         var loan = new Prestamo
@@ -202,8 +216,8 @@ internal class MantenimientoServiceTests : ServiceTest<IServiceProvider>
             Carnet = "U001",
             EstadoPrestamo = estado,
             FechaSolicitud = DateTime.UtcNow,
-            FechaPrestamoEsperada = Start,
-            FechaDevolucionEsperada = End,
+            FechaPrestamoEsperada = inicio ?? Start,
+            FechaDevolucionEsperada = fin ?? End,
         };
         Db.Prestamos.Add(loan);
         await Db.SaveChangesAsync();

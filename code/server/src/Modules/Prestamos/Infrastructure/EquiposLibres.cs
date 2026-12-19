@@ -11,11 +11,12 @@ internal static class EquiposLibres
         ApplicationDbContext dbContext,
         int[] grupoEquipoIds,
         DateTime startDate,
-        DateTime endDate
+        DateTime endDate,
+        TimeZoneInfo zona
     )
     {
         var prestados = DetallesPrestados(dbContext, startDate, endDate);
-        var enMantenimiento = DetallesEnMantenimiento(dbContext, startDate, endDate);
+        var enMantenimiento = DetallesEnMantenimiento(dbContext, startDate, endDate, zona);
 
         return dbContext.Equipos.Where(equipment =>
             grupoEquipoIds.Contains(equipment.IdGrupoEquipo)
@@ -48,11 +49,12 @@ internal static class EquiposLibres
     private static IQueryable<DetalleMantenimiento> DetallesEnMantenimiento(
         ApplicationDbContext dbContext,
         DateTime startDate,
-        DateTime endDate
+        DateTime endDate,
+        TimeZoneInfo zona
     ) =>
         dbContext
             .DetallesMantenimientos.Join(
-                dbContext.Mantenimientos.Where(PeriodoMantenimiento.Solapa(startDate, endDate)),
+                dbContext.Mantenimientos.Where(PeriodoMantenimiento.Solapa(startDate, endDate, zona)),
                 detail => detail.IdMantenimiento,
                 maintenance => maintenance.Id,
                 (detail, _) => detail

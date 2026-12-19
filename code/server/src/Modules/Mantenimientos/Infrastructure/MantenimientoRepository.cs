@@ -5,19 +5,26 @@ using UCB_Hold.Server.Modules.Mantenimientos.Application;
 using UCB_Hold.Server.Modules.Mantenimientos.Domain;
 using UCB_Hold.Server.Shared.Kernel;
 using UCB_Hold.Server.Shared.Persistence;
+using UCB_Hold.Server.Shared.Configuration;
 
 namespace UCB_Hold.Server.Modules.Mantenimientos.Infrastructure;
 
 public class MantenimientoRepository : Repository<MantenimientoEntity, MantenimientoDto>, IMantenimientoRepository
 {
     private readonly IEquipoConsultas _equipos;
+    private readonly TimeZoneInfo _zona;
 
     public MantenimientoRepository(
         ApplicationDbContext dbContext,
         IMapper<MantenimientoEntity, MantenimientoDto> mapper,
-        IEquipoConsultas equipos
+        IEquipoConsultas equipos,
+        RegionClock clock
     )
-        : base(dbContext, mapper) => _equipos = equipos;
+        : base(dbContext, mapper)
+    {
+        _equipos = equipos;
+        _zona = clock.Zona;
+    }
 
     public override async Task<List<MantenimientoDto>> GetAll()
     {
@@ -73,7 +80,7 @@ public class MantenimientoRepository : Repository<MantenimientoEntity, Mantenimi
     ) =>
         DbContext
             .DetallesMantenimientos.Join(
-                DbContext.Mantenimientos.Where(PeriodoMantenimiento.Solapa(start, end)),
+                DbContext.Mantenimientos.Where(PeriodoMantenimiento.Solapa(start, end, _zona)),
                 detail => detail.IdMantenimiento,
                 maintenance => maintenance.Id,
                 (detail, maintenance) => new { Detail = detail, Maintenance = maintenance }
@@ -101,7 +108,7 @@ public class MantenimientoRepository : Repository<MantenimientoEntity, Mantenimi
     public Task<List<int>> EquiposEnMantenimiento(DateTime now, CancellationToken cancellationToken) =>
         (
             from detail in DbContext.DetallesMantenimientos.IgnoreQueryFilters()
-            join maintenance in DbContext.Mantenimientos.Where(PeriodoMantenimiento.Incluye(now))
+            join maintenance in DbContext.Mantenimientos.Where(PeriodoMantenimiento.Incluye(now, _zona))
                 on detail.IdMantenimiento equals maintenance.Id
             where
                 !detail.EstadoEliminado

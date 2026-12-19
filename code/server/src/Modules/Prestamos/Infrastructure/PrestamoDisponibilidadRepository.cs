@@ -2,15 +2,20 @@ using Microsoft.EntityFrameworkCore;
 using UCB_Hold.Server.Modules.Prestamos.Application;
 using UCB_Hold.Server.Modules.Prestamos.Domain;
 using UCB_Hold.Server.Shared.Persistence;
+using UCB_Hold.Server.Shared.Configuration;
 
 namespace UCB_Hold.Server.Modules.Prestamos.Infrastructure;
 
 public sealed class PrestamoDisponibilidadRepository : IDisponibilidadEquipos
 {
     private readonly ApplicationDbContext _dbContext;
+    private readonly TimeZoneInfo _zona;
 
-    public PrestamoDisponibilidadRepository(ApplicationDbContext dbContext) =>
+    public PrestamoDisponibilidadRepository(ApplicationDbContext dbContext, RegionClock clock)
+    {
         _dbContext = dbContext;
+        _zona = clock.Zona;
+    }
 
     public Task<bool> HasAvailableEquipo(
         int grupoEquipoId,
@@ -37,7 +42,7 @@ public sealed class PrestamoDisponibilidadRepository : IDisponibilidadEquipos
             return true;
 
         var availableByGroup = await EquiposLibres
-            .Query(_dbContext, requiredByGroup.Keys.ToArray(), startDate, endDate)
+            .Query(_dbContext, requiredByGroup.Keys.ToArray(), startDate, endDate, _zona)
             .GroupBy(equipment => equipment.IdGrupoEquipo)
             .Select(group => new { group.Key, Count = group.Count() })
             .ToDictionaryAsync(group => group.Key, group => group.Count, cancellationToken);
@@ -118,7 +123,7 @@ public sealed class PrestamoDisponibilidadRepository : IDisponibilidadEquipos
         foreach (var required in details.GroupBy(detail => detail.IdGrupoEquipo))
         {
             var candidateIds = await EquiposLibres
-                .Query(_dbContext, [required.Key], loan.FechaPrestamoEsperada, loan.FechaDevolucionEsperada)
+                .Query(_dbContext, [required.Key], loan.FechaPrestamoEsperada, loan.FechaDevolucionEsperada, _zona)
                 .OrderBy(equipment => equipment.Id)
                 .Select(equipment => equipment.Id)
                 .Take(required.Count())

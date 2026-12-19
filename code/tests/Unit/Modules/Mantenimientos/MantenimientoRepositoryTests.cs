@@ -21,13 +21,30 @@ public class MantenimientoRepositoryTests
     {
         _dbContext = (await TestDatabase.Create()).NewContext();
         _mapper = new MantenimientoMapper();
-        _repository = new MantenimientoRepository(_dbContext, _mapper, new EquipoConsultas(_dbContext));
+        _repository = new MantenimientoRepository(_dbContext, _mapper, new EquipoConsultas(_dbContext), TestBranding.Clock);
     }
 
     [TearDown]
     public void TearDown()
     {
         _dbContext.Dispose();
+    }
+
+    [Test]
+    public async Task EquiposEnMantenimiento_UsesTheRegionCalendarDay()
+    {
+        await TestCatalog.SeedEquipo(_dbContext);
+        var dia = new DateTime(2030, 1, 7);
+        _dbContext.EmpresasMantenimiento.Add(new EmpresaMantenimiento { Id = 1, Nombre = "TechFix" });
+        _dbContext.Mantenimientos.Add(new Mantenimiento { Id = 1, IdEmpresa = 1, FechaMantenimiento = dia, FechaFinalMantenimiento = dia });
+        _dbContext.DetallesMantenimientos.Add(new DetalleMantenimiento { IdMantenimiento = 1, IdEquipo = TestCatalog.EquipoId });
+        await _dbContext.SaveChangesAsync();
+
+        var nocheDelDia = new DateTime(2030, 1, 8, 2, 0, 0, DateTimeKind.Utc);
+        var nocheAnterior = new DateTime(2030, 1, 7, 3, 0, 0, DateTimeKind.Utc);
+
+        (await _repository.EquiposEnMantenimiento(nocheDelDia, CancellationToken.None)).Should().Equal(TestCatalog.EquipoId);
+        (await _repository.EquiposEnMantenimiento(nocheAnterior, CancellationToken.None)).Should().BeEmpty();
     }
 
     [Test]

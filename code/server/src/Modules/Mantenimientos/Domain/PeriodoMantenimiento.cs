@@ -4,19 +4,30 @@ namespace UCB_Hold.Server.Modules.Mantenimientos.Domain;
 
 public static class PeriodoMantenimiento
 {
-    private static readonly TimeSpan UltimoDia = TimeSpan.FromDays(1);
+    private static readonly TimeSpan UnDia = TimeSpan.FromDays(1);
 
-    public static DateTime Fin(DateTime fechaFinal) => fechaFinal.Date + UltimoDia;
+    public static (DateTime Inicio, DateTime Fin) Intervalo(DateTime primerDia, DateTime ultimoDia, TimeZoneInfo zona) =>
+        (Utc(primerDia, zona), Utc(ultimoDia.Date + UnDia, zona));
 
-    public static Expression<Func<Mantenimiento, bool>> Solapa(DateTime inicio, DateTime fin)
+    public static Expression<Func<Mantenimiento, bool>> Solapa(DateTime inicio, DateTime fin, TimeZoneInfo zona)
     {
-        var finMinimo = inicio - UltimoDia;
-        return mantenimiento => mantenimiento.FechaMantenimiento < fin && mantenimiento.FechaFinalMantenimiento > finMinimo;
+        var finLocal = Local(fin, zona);
+        var ultimoDiaMinimo = Local(inicio, zona) - UnDia;
+        return mantenimiento =>
+            mantenimiento.FechaMantenimiento < finLocal && mantenimiento.FechaFinalMantenimiento > ultimoDiaMinimo;
     }
 
-    public static Expression<Func<Mantenimiento, bool>> Incluye(DateTime instante)
+    public static Expression<Func<Mantenimiento, bool>> Incluye(DateTime instante, TimeZoneInfo zona)
     {
-        var finMinimo = instante - UltimoDia;
-        return mantenimiento => mantenimiento.FechaMantenimiento <= instante && mantenimiento.FechaFinalMantenimiento > finMinimo;
+        var local = Local(instante, zona);
+        var ultimoDiaMinimo = local - UnDia;
+        return mantenimiento =>
+            mantenimiento.FechaMantenimiento <= local && mantenimiento.FechaFinalMantenimiento > ultimoDiaMinimo;
     }
+
+    private static DateTime Local(DateTime utc, TimeZoneInfo zona) =>
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zona);
+
+    private static DateTime Utc(DateTime dia, TimeZoneInfo zona) =>
+        TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(dia.Date, DateTimeKind.Unspecified), zona);
 }

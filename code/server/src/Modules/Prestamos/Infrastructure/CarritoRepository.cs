@@ -4,14 +4,20 @@ using UCB_Hold.Server.Modules.Prestamos.Application;
 using UCB_Hold.Server.Modules.Prestamos.Domain;
 using UCB_Hold.Server.Shared.Persistence;
 using UCB_Hold.Server.Modules.Mantenimientos.Domain;
+using UCB_Hold.Server.Shared.Configuration;
 
 namespace UCB_Hold.Server.Modules.Prestamos.Infrastructure;
 
 public class CarritoRepository : ICarritoRepository
 {
     private readonly ApplicationDbContext _dbContext;
+    private readonly TimeZoneInfo _zona;
 
-    public CarritoRepository(ApplicationDbContext dbContext) => _dbContext = dbContext;
+    public CarritoRepository(ApplicationDbContext dbContext, RegionClock clock)
+    {
+        _dbContext = dbContext;
+        _zona = clock.Zona;
+    }
 
     public async Task<Dictionary<int, int>> GetCantidadesByGrupos(
         List<int> grupoIds,
@@ -63,19 +69,18 @@ public class CarritoRepository : ICarritoRepository
 
         var mantenimientos = await (
             from detalle in _dbContext.DetallesMantenimientos.AsNoTracking()
-            join mantenimiento in _dbContext.Mantenimientos.AsNoTracking().Where(PeriodoMantenimiento.Solapa(fechaInicio, fechaFin))
+            join mantenimiento in _dbContext.Mantenimientos.AsNoTracking().Where(PeriodoMantenimiento.Solapa(fechaInicio, fechaFin, _zona))
                 on detalle.IdMantenimiento equals mantenimiento.Id
             join equipo in _dbContext.Equipos.AsNoTracking() on detalle.IdEquipo equals equipo.Id
             where grupoIds.Contains(equipo.IdGrupoEquipo)
-            select new EquipoOcupado(
-                equipo.IdGrupoEquipo,
-                equipo.Id,
-                mantenimiento.FechaMantenimiento,
-                PeriodoMantenimiento.Fin(mantenimiento.FechaFinalMantenimiento)
-            )
+            select new { equipo.IdGrupoEquipo, equipo.Id, mantenimiento.FechaMantenimiento, mantenimiento.FechaFinalMantenimiento }
         ).ToListAsync(cancellationToken);
 
-        prestamos.AddRange(mantenimientos);
+        prestamos.AddRange(mantenimientos.Select(item =>
+        {
+            var (inicio, fin) = PeriodoMantenimiento.Intervalo(item.FechaMantenimiento, item.FechaFinalMantenimiento, _zona);
+            return new EquipoOcupado(item.IdGrupoEquipo, item.Id, inicio, fin);
+        }));
         return prestamos;
     }
 }

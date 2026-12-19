@@ -156,6 +156,28 @@ internal class CarritoServiceTests : ServiceTest<CarritoService>
     }
 
     [Test]
+    public async Task GetDisponibilidadCalendario_BlocksTheMaintenanceDayInRegionTime()
+    {
+        var dia = BusinessStart.Date.AddDays(1);
+        await SeedMaintenance(EquipoId, dia, dia);
+        var nocheDelDia = dia.AddDays(1).AddMinutes(30);
+
+        var result = await Sut.GetDisponibilidadCalendario(
+            new DisponibilidadCalendarioDto
+            {
+                FechaInicio = nocheDelDia,
+                FechaFin = nocheDelDia.AddMinutes(30),
+                FechaDesde = dia,
+                FechaHasta = dia.AddDays(1),
+                Grupos = [new GrupoCantidadCarritoDto { IdGrupoEquipo = GrupoId, Cantidad = Total }]
+            }
+        );
+
+        result.Value.Should().ContainSingle(day => day.Fecha.Date == dia && day.Disponible);
+        result.Value.Should().ContainSingle(day => day.Fecha.Date == dia.AddDays(1) && !day.Disponible);
+    }
+
+    [Test]
     public async Task GetDisponibilidad_AprobadoLoan_ReducesCapacity()
     {
         var fechaInicio = BusinessStart;
