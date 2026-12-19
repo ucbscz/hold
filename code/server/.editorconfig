@@ -9,3 +9,9 @@ dotnet_diagnostic.RMG020.severity = none
 dotnet_diagnostic.RMG068.severity = none
 
 dotnet_diagnostic.CA1502.severity = error
+dotnet_diagnostic.IDE0051.severity = error
+dotnet_diagnostic.IDE0052.severity = error
+dotnet_diagnostic.IDE0059.severity = error
+dotnet_diagnostic.IDE0060.severity = error
+dotnet_diagnostic.CS0169.severity = error
+dotnet_diagnostic.CS0414.severity = error

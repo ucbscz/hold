@@ -8,6 +8,7 @@ public static class AuditoriaModule
 {
     public static IServiceCollection AddAuditoriaModule(this IServiceCollection services)
     {
+        services.AddScoped<IUsuarioActual, HttpUsuarioActual>();
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
         services.AddScoped<AuditEntityNameResolver>();
         services.AddScoped<AuditLogQueryService>();

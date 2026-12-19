@@ -3,7 +3,6 @@ using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
 using ComponenteEntity = UCB_Hold.Server.Modules.Inventario.Domain.Componente;
 using UCB_Hold.Server.Modules.Inventario.Application;
-using UCB_Hold.Server.Shared.Kernel;
 using UCB_Hold.Server.Shared.Persistence;
 
 namespace UCB_Hold.Server.Modules.Inventario.Infrastructure;

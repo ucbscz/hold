@@ -2,7 +2,6 @@ using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
 using UsuarioEntity = UCB_Hold.Server.Modules.Usuarios.Domain.Usuario;
 using UCB_Hold.Server.Modules.Usuarios.Application;
-using UCB_Hold.Server.Shared.Kernel;
 using UCB_Hold.Server.Shared.Persistence;
 
 namespace UCB_Hold.Server.Modules.Usuarios.Infrastructure;

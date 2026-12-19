@@ -20,7 +20,7 @@ internal class AuditLogServiceTests : ServiceTest<AuditLogService>
     protected override AuditLogService CreateService(ApplicationDbContext db)
     {
         _request = new RequestContext();
-        return new(new AuditLogRepository(db), _request, new UsuarioReadRepository(db));
+        return new(new AuditLogRepository(db), new HttpUsuarioActual(_request), new UsuarioReadRepository(db));
     }
 
     [Test]

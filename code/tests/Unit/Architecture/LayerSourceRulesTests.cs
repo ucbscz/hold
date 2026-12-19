@@ -21,6 +21,16 @@ internal class LayerSourceRulesTests
     public void Application_DoesNotDependOnPersistence() =>
         Violations(ServerSource.LayerFiles("Application"), Persistence).Should().BeEmpty();
 
+    private static readonly Regex WebFramework = new(
+        @"Microsoft\.AspNetCore\b|\bI?HttpContext(Accessor)?\b|\bHttp(Request|Response)\b|\bIFormFile\b|\bIActionResult\b"
+    );
+
+    [Test]
+    public void ApplicationAndDomain_DoNotDependOnWebFramework() =>
+        Violations(ServerSource.LayerFiles("Application").Concat(ServerSource.LayerFiles("Domain")), WebFramework)
+            .Should()
+            .BeEmpty();
+
     [Test]
     public void Api_DependsOnlyOnApplication() =>
         Violations(ServerSource.LayerFiles("Api"), DomainOrPersistence).Should().BeEmpty();

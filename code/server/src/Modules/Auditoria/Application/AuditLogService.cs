@@ -1,4 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
 using UCB_Hold.Server.Modules.Auditoria.Domain;
 using UCB_Hold.Server.Shared.Kernel;
 
@@ -7,17 +6,17 @@ namespace UCB_Hold.Server.Modules.Auditoria.Application;
 public class AuditLogService : IAuditLogger
 {
     private readonly IAuditLogRepository _repository;
-    private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IUsuarioActual _usuarioActual;
     private readonly IAuditActorDirectory _users;
 
     public AuditLogService(
         IAuditLogRepository repository,
-        IHttpContextAccessor httpContextAccessor,
+        IUsuarioActual usuarioActual,
         IAuditActorDirectory users
     )
     {
         _repository = repository;
-        _httpContextAccessor = httpContextAccessor;
+        _usuarioActual = usuarioActual;
         _users = users;
     }
 
@@ -81,8 +80,7 @@ public class AuditLogService : IAuditLogger
 
     private async Task<(string Carnet, string Nombre)> GetActor()
     {
-        var user = _httpContextAccessor.HttpContext?.User;
-        var carnet = user?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+        var carnet = _usuarioActual.Carnet;
 
         if (string.IsNullOrWhiteSpace(carnet))
             return (SystemActor.Carnet, SystemActor.Nombre);
