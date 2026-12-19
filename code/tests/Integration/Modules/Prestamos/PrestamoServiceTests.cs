@@ -15,6 +15,7 @@ using UCB_Hold.Server.Modules.Usuarios.Application;
 using UCB_Hold.Server.Modules.Usuarios.Domain;
 using UCB_Hold.Server.Shared.Persistence;
 using UCB_Hold.Server.Shared.Security;
+using UCB_Hold.Server.Modules.Mantenimientos.Domain;
 namespace UCB_Hold.Tests.Integration.Modules.Prestamos;
 
 [TestFixture]
@@ -41,6 +42,7 @@ internal class PrestamoServiceTests : ServiceTest<PrestamoService>
     {
         Db.Usuarios.Add(new Usuario
         {
+            IdCarrera = 1,
             Carnet = Carnet,
             Nombre = "Test",
             ApellidoPaterno = "User",
@@ -48,6 +50,8 @@ internal class PrestamoServiceTests : ServiceTest<PrestamoService>
             Contrasena = "hashed",
             EstadoEliminado = false
         });
+
+        Db.Categorias.Add(new Categoria { Id = 1, Nombre = "General" });
 
         Db.GruposEquipos.Add(new GrupoEquipo
         {
@@ -98,9 +102,8 @@ internal class PrestamoServiceTests : ServiceTest<PrestamoService>
             ConsultaPrestamos.MaxPageSize
         );
 
-        result.IsSuccess.Should().BeTrue();
-        result.Value.Should().HaveCount(ConsultaPrestamos.MaxPageSize);
-        result.Value.Max(loan => loan.Id).Should().Be(Db.Prestamos.Max(loan => loan.Id));
+        result.Should().HaveCount(ConsultaPrestamos.MaxPageSize);
+        result.Max(loan => loan.Id).Should().Be(Db.Prestamos.Max(loan => loan.Id));
         secondPage.Should().ContainSingle();
     }
 
@@ -110,6 +113,7 @@ internal class PrestamoServiceTests : ServiceTest<PrestamoService>
         const string teacherCarnet = "D001";
         Db.Usuarios.Add(new Usuario
         {
+            IdCarrera = 1,
             Carnet = teacherCarnet,
             Nombre = "Docente",
             ApellidoPaterno = "Prioritario",
@@ -172,6 +176,7 @@ internal class PrestamoServiceTests : ServiceTest<PrestamoService>
         {
             Db.Usuarios.Add(new Usuario
             {
+                IdCarrera = 1,
                 Carnet = carnet,
                 Nombre = carnet,
                 ApellidoPaterno = "Prioridad",
@@ -310,6 +315,7 @@ internal class PrestamoServiceTests : ServiceTest<PrestamoService>
         const string adminCarnet = "ADMIN";
         Db.Usuarios.Add(new Usuario
         {
+            IdCarrera = 1,
             Carnet = adminCarnet,
             Nombre = "Ana",
             ApellidoPaterno = "Perez",
@@ -464,6 +470,18 @@ internal class PrestamoServiceTests : ServiceTest<PrestamoService>
         await SeedActiveLoan(EstadoPrestamo.Activo, fechaInicio, fechaFin);
 
         var result = await Sut.Create(BuildValidPrestamo(Carnet, GrupoId, fechaInicio, fechaFin));
+
+        result.IsSuccess.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.Contains("disponible"));
+    }
+
+    [Test]
+    public async Task Create_EquipoOnLastMaintenanceDay_ReturnsError()
+    {
+        var fechaInicio = DateTime.UtcNow.Date.AddDays(3).AddHours(14);
+        await SeedMaintenance(EquipoId, fechaInicio.Date.AddDays(-1), fechaInicio.Date);
+
+        var result = await Sut.Create(BuildValidPrestamo(Carnet, GrupoId, fechaInicio, fechaInicio.AddHours(1)));
 
         result.IsSuccess.Should().BeFalse();
         result.Errors.Should().Contain(e => e.Contains("disponible"));
@@ -765,6 +783,7 @@ internal class PrestamoServiceTests : ServiceTest<PrestamoService>
     {
         Db.Usuarios.Add(new Usuario
         {
+            IdCarrera = 1,
             Carnet = "U002",
             Nombre = "Other",
             ApellidoPaterno = "User",
@@ -950,6 +969,7 @@ internal class PrestamoServiceTests : ServiceTest<PrestamoService>
         Db.DetallesPrestamos.Add(new DetallePrestamo
         {
             IdPrestamo = prestamo.Id,
+            IdGrupoEquipo = GrupoId,
             IdEquipo = EquipoId,
             EstadoEliminado = false
         });
@@ -978,6 +998,14 @@ internal class PrestamoServiceTests : ServiceTest<PrestamoService>
         return loan.Id;
     }
 
+    private async Task SeedMaintenance(int equipoId, DateTime primerDia, DateTime ultimoDia)
+    {
+        Db.EmpresasMantenimiento.Add(new EmpresaMantenimiento { Id = 1, Nombre = "TechFix" });
+        Db.Mantenimientos.Add(new Mantenimiento { Id = 1, IdEmpresa = 1, FechaMantenimiento = primerDia, FechaFinalMantenimiento = ultimoDia });
+        Db.DetallesMantenimientos.Add(new DetalleMantenimiento { IdMantenimiento = 1, IdEquipo = equipoId });
+        await Db.SaveChangesAsync();
+    }
+
     private async Task SeedActiveLoanForEquipo(int equipoId, EstadoPrestamo estado, DateTime inicio, DateTime fin)
     {
         var prestamo = new Prestamo
@@ -995,6 +1023,7 @@ internal class PrestamoServiceTests : ServiceTest<PrestamoService>
         Db.DetallesPrestamos.Add(new DetallePrestamo
         {
             IdPrestamo = prestamo.Id,
+            IdGrupoEquipo = GrupoId,
             IdEquipo = equipoId,
             EstadoEliminado = false
         });

@@ -113,9 +113,9 @@ code/server/src/
 
 Modules form an acyclic graph and depend only on modules below them: `Auditoria`, `Notificaciones`, `Usuarios`, `Configuracion`, `Inventario`, `Mantenimientos`, `Prestamos`. When a lower module needs data or reactions from a higher one, it declares an interface in its `Application` layer and the higher module implements it, as with audit entity names, administrator recipients, cascades on user or equipment deletion, equipment loan history and loan occupancy for maintenance.
 
-Business rules live in `Domain` and `Application`. `Application` owns the repository interfaces it needs and never references EF Core or `Infrastructure`; repositories only load and save. `Api` depends only on `Application`. Modules reach each other through `Application` interfaces, never through another module's `Infrastructure`.
+Business rules live in `Domain` and `Application`. `Application` owns the repository interfaces it needs and never references EF Core or `Infrastructure`; repositories only load and save, and return data (DTOs, `null` or `bool`), never `Result` outcomes. `Api` depends only on `Application`. Modules reach each other through `Application` interfaces, never through another module's `Infrastructure`.
 
-API DTOs do not expose domain entities, credentials, protected identity documents, or stored signatures. Automated boundary tests keep every `Domain` namespace independent from outer layers, enforce the module order and the layer rules above, keep every source file at 150 lines or less and keep sensitive mapper defaults closed. The build rejects any method with cyclomatic complexity above 9 (CA1502).
+API DTOs do not expose domain entities, credentials, protected identity documents, or stored signatures. Automated boundary tests keep every `Domain` namespace independent from outer layers, enforce the module order and the layer rules above, keep every source file at 150 lines or less, keep sensitive mapper defaults closed and forbid database-provider branches in production code, because tests run on the real PostgreSQL schema. The build rejects any method with cyclomatic complexity above 9 (CA1502).
 
 ---
 
@@ -183,6 +183,8 @@ Run the same checks used by CI before opening a pull request:
 dotnet build code/UCB_Hold.sln
 dotnet test code/tests/UCB_Hold.Tests.csproj
 ```
+
+Backend tests start a real PostgreSQL 16 with Testcontainers and load `code/database/schema.sql`, so Docker must be running.
 
 ```bash
 cd code/client

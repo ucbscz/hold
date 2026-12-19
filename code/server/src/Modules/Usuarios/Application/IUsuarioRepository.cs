@@ -1,4 +1,3 @@
-using Ardalis.Result;
 using UCB_Hold.Server.Modules.Usuarios.Domain;
 using UCB_Hold.Server.Shared.Kernel;
 
@@ -6,7 +5,7 @@ namespace UCB_Hold.Server.Modules.Usuarios.Application;
 
 public interface IUsuarioRepository : IRepository<Usuario, UsuarioDto>
 {
-    Task<Result<List<UsuarioDto>>> GetPage(int page, int pageSize, CancellationToken cancellationToken = default);
+    Task<List<UsuarioDto>> GetPage(int page, int pageSize, CancellationToken cancellationToken = default);
 
     Task<Usuario?> GetByCarnet(string carnet, CancellationToken cancellationToken = default);
 
@@ -14,7 +13,7 @@ public interface IUsuarioRepository : IRepository<Usuario, UsuarioDto>
 
     Task<Usuario?> GetDeletedByCarnet(string carnet, CancellationToken cancellationToken = default);
 
-    Task<Result<object>> Delete(string carnet, CancellationToken cancellationToken = default);
+    Task<bool> Delete(string carnet, CancellationToken cancellationToken = default);
 
     Task UpdateEntity(Usuario entity, bool saveChanges = true, CancellationToken cancellationToken = default);
 

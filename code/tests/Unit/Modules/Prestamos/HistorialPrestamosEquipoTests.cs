@@ -1,9 +1,11 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using UCB_Hold.Server.Modules.Inventario.Domain;
 using UCB_Hold.Server.Modules.Prestamos.Domain;
 using UCB_Hold.Server.Modules.Prestamos.Infrastructure;
 using UCB_Hold.Server.Modules.Usuarios.Domain;
 using UCB_Hold.Server.Shared.Persistence;
+using UCB_Hold.Tests.Helpers;
 
 namespace UCB_Hold.Tests.Unit.Modules.Prestamos;
 
@@ -13,12 +15,7 @@ public class HistorialPrestamosEquipoTests
     private ApplicationDbContext _dbContext = null!;
 
     [SetUp]
-    public void SetUp() =>
-        _dbContext = new ApplicationDbContext(
-            new DbContextOptionsBuilder<ApplicationDbContext>()
-                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-                .Options
-        );
+    public async Task SetUp() => _dbContext = (await TestDatabase.Create()).NewContext();
 
     [TearDown]
     public void TearDown() => _dbContext.Dispose();
@@ -26,8 +23,10 @@ public class HistorialPrestamosEquipoTests
     [Test]
     public async Task GetHistorial_DuplicateDetails_ReturnsLoanOnce()
     {
+        await TestCatalog.SeedGrupo(_dbContext);
+        _dbContext.Equipos.Add(new Equipo { Id = 9, CodigoImt = 9, IdGrupoEquipo = TestCatalog.GrupoId });
         _dbContext.Usuarios.Add(
-            new Usuario { Carnet = "12890061", Nombre = "Fernando", ApellidoPaterno = "Terrazas" }
+            new Usuario { Carnet = "12890061", Nombre = "Fernando", ApellidoPaterno = "Terrazas", IdCarrera = 1 }
         );
         _dbContext.Prestamos.Add(
             new Prestamo
@@ -40,8 +39,8 @@ public class HistorialPrestamosEquipoTests
             }
         );
         _dbContext.DetallesPrestamos.AddRange(
-            new DetallePrestamo { Id = 1, IdPrestamo = 264, IdEquipo = 9, IdGrupoEquipo = 3 },
-            new DetallePrestamo { Id = 2, IdPrestamo = 264, IdEquipo = 9, IdGrupoEquipo = 3 }
+            new DetallePrestamo { Id = 1, IdPrestamo = 264, IdEquipo = 9, IdGrupoEquipo = TestCatalog.GrupoId },
+            new DetallePrestamo { Id = 2, IdPrestamo = 264, IdEquipo = 9, IdGrupoEquipo = TestCatalog.GrupoId }
         );
         await _dbContext.SaveChangesAsync();
 

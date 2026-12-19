@@ -23,7 +23,6 @@ internal class AutenticacionExternaServiceTests : ServiceTest<AutenticacionExter
     [SetUp]
     public async Task SeedCarrera()
     {
-        Db.Carreras.Add(new Carrera { Id = 1, Nombre = "Ingeniería" });
         await Db.SaveChangesAsync();
     }
 

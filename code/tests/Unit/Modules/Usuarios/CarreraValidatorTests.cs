@@ -4,6 +4,7 @@ using UCB_Hold.Server.Modules.Usuarios.Application;
 using UCB_Hold.Server.Modules.Usuarios.Domain;
 using UCB_Hold.Server.Modules.Usuarios.Infrastructure;
 using UCB_Hold.Server.Shared.Persistence;
+using UCB_Hold.Tests.Helpers;
 
 namespace UCB_Hold.Tests.Unit.Modules.Usuarios;
 
@@ -16,12 +17,7 @@ internal class CarreraValidatorTests
     [SetUp]
     public async Task SetUp()
     {
-        _dbContext = new ApplicationDbContext(
-            new DbContextOptionsBuilder<ApplicationDbContext>()
-                .UseInMemoryDatabase(Guid.NewGuid().ToString())
-                .Options
-        );
-        _dbContext.Carreras.Add(new Carrera { Id = 1, Nombre = "Ingeniería Mecatrónica", Codigo = "IMT" });
+        _dbContext = (await TestDatabase.Create()).NewContext();
         await _dbContext.SaveChangesAsync();
         _validator = new CarreraValidator(new CarreraReadRepository(_dbContext));
     }

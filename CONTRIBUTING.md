@@ -47,6 +47,8 @@ dotnet build code/UCB_Hold.sln
 dotnet test code/tests/UCB_Hold.Tests.csproj
 ```
 
+Backend tests start a real PostgreSQL 16 with Testcontainers and load `code/database/schema.sql`, so Docker must be running.
+
 Frontend:
 
 ```bash

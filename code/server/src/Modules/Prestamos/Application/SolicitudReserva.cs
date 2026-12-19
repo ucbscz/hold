@@ -83,11 +83,10 @@ public sealed class SolicitudReserva
         if (!reservado.IsSuccess)
             return Result<PrestamoDto>.Error(reservado.Errors.FirstOrDefault() ?? "No se pudo crear la reserva");
 
-        var creado = await _consultas.Get(prestamo.Id, cancellationToken);
+        if (await _consultas.Get(prestamo.Id, cancellationToken) is not { } creado)
+            return Result<PrestamoDto>.NotFound();
 
-        if (creado.IsSuccess)
-            await _registro.Registrar(prestamo, creado.Value, cancellationToken);
-
-        return creado;
+        await _registro.Registrar(prestamo, creado, cancellationToken);
+        return Result<PrestamoDto>.Success(creado);
     }
 }

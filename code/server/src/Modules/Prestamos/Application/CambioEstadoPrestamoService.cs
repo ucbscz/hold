@@ -103,7 +103,7 @@ public sealed class CambioEstadoPrestamoService
         await _notificaciones.NotifyStatusChange(id, loan.Carnet!, state, observacion, retorno, actor);
         await _efectos.Aplicar(loan.Carnet!, state, cancellationToken);
 
-        return await _queries.Get(id, cancellationToken);
+        return (await _queries.Get(id, cancellationToken)).OrNotFound();
     }
 
     private async Task<string> Actor(string? actorCarnet, CancellationToken cancellationToken) =>

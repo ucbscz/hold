@@ -81,7 +81,7 @@ public class PrestamoService : Service<PrestamoEntity, IPrestamoRepository, Pres
             id.ToString(CultureInfo.InvariantCulture),
             AuditChangeDetail.Build(new { Observacion = previous }, new { loan.Observacion })
         );
-        return await _queries.Get(id, token);
+        return (await _queries.Get(id, token)).OrNotFound();
     }
 
     public async Task<Result<PrestamoDto>> SetSaved(
@@ -99,7 +99,7 @@ public class PrestamoService : Service<PrestamoEntity, IPrestamoRepository, Pres
         loan.Guardado = saved;
         await Repository.UpdateTracked(loan, cancellationToken);
 
-        return await _queries.Get(id, cancellationToken);
+        return (await _queries.Get(id, cancellationToken)).OrNotFound();
     }
 
     public async Task<Result<EstadoReservaDto>> GetReservationStatus(

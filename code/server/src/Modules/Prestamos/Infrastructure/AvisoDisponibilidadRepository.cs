@@ -32,19 +32,8 @@ public class AvisoDisponibilidadRepository : IAvisoDisponibilidadRepository
             return;
 
         await using var _ = await _db.RunAsSystemAsync();
-        var pending = _db.AvisosDisponibilidad.Where(a => ids.Contains(a.Id) && !a.EstadoEliminado);
-
-        if (_db.Database.IsRelational())
-            await pending.ExecuteUpdateAsync(s => s.SetProperty(a => a.Notificado, true));
-        else
-            await MarkTracked(pending);
-    }
-
-    private async Task MarkTracked(IQueryable<AvisoDisponibilidad> pending)
-    {
-        foreach (var aviso in await pending.ToListAsync())
-            aviso.Notificado = true;
-
-        await _db.SaveChangesAsync();
+        await _db
+            .AvisosDisponibilidad.Where(a => ids.Contains(a.Id) && !a.EstadoEliminado)
+            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Notificado, true));
     }
 }

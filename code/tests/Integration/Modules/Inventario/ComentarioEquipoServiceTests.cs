@@ -24,10 +24,11 @@ internal class ComentarioEquipoServiceTests : ServiceTest<ComentarioEquipoServic
     public async Task Seed()
     {
         Db.Usuarios.AddRange(
-            new Usuario { Carnet = Autor, Nombre = "Ana", ApellidoPaterno = "Perez", ApellidoMaterno = "Lopez" },
-            new Usuario { Carnet = Otro, Nombre = "Luis", ApellidoPaterno = "Rojas", ApellidoMaterno = "Vaca" }
+            new Usuario { IdCarrera = 1, Carnet = Autor, Email = "ana@ucb.edu.bo", Nombre = "Ana", ApellidoPaterno = "Perez", ApellidoMaterno = "Lopez" },
+            new Usuario { IdCarrera = 1, Carnet = Otro, Email = "luis@ucb.edu.bo", Nombre = "Luis", ApellidoPaterno = "Rojas", ApellidoMaterno = "Vaca" }
         );
-        Db.GruposEquipos.Add(new GrupoEquipo { Id = GrupoId, Nombre = "Sensor", Modelo = "M", Marca = "B" });
+        Db.Categorias.Add(new Categoria { Id = 1, Nombre = "General" });
+        Db.GruposEquipos.Add(new GrupoEquipo { IdCategoria = 1, Id = GrupoId, Nombre = "Sensor", Modelo = "M", Marca = "B" });
         await Db.SaveChangesAsync();
     }
 

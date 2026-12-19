@@ -5,6 +5,9 @@ using UCB_Hold.Server.Modules.Inventario.Domain;
 using UCB_Hold.Server.Modules.Prestamos.Application;
 using UCB_Hold.Server.Modules.Prestamos.Domain;
 using UCB_Hold.Server.Shared.Persistence;
+using Microsoft.EntityFrameworkCore;
+using UCB_Hold.Server.Modules.Usuarios.Domain;
+using UCB_Hold.Server.Modules.Mantenimientos.Domain;
 namespace UCB_Hold.Tests.Integration.Modules.Prestamos;
 
 [TestFixture]
@@ -29,6 +32,7 @@ internal class CarritoServiceTests : ServiceTest<CarritoService>
     [SetUp]
     public async Task SeedBaseData()
     {
+        Db.Categorias.Add(new Categoria { Id = 1, Nombre = "General" });
         Db.GruposEquipos.Add(new GrupoEquipo
         {
             Id = GrupoId,
@@ -138,6 +142,16 @@ internal class CarritoServiceTests : ServiceTest<CarritoService>
         var result = await Sut.GetDisponibilidad(request);
 
         result.IsSuccess.Should().BeTrue();
+        result.Value.Should().AllSatisfy(d => d.CantidadDisponible.Should().Be(Total - 1));
+    }
+
+    [Test]
+    public async Task GetDisponibilidad_MaintenanceLastDay_ReducesCapacity()
+    {
+        await SeedMaintenance(EquipoId, BusinessStart.Date.AddDays(-1), BusinessStart.Date);
+
+        var result = await Sut.GetDisponibilidad(BuildRequest([GrupoId], BusinessStart, BusinessStart.AddHours(1)));
+
         result.Value.Should().AllSatisfy(d => d.CantidadDisponible.Should().Be(Total - 1));
     }
 
@@ -268,10 +282,22 @@ internal class CarritoServiceTests : ServiceTest<CarritoService>
         result.Value.Single(d => d.IdGrupoEquipo == GrupoId2).CantidadDisponible.Should().Be(Total2);
     }
 
+    private async Task SeedMaintenance(int equipoId, DateTime primerDia, DateTime ultimoDia)
+    {
+        Db.EmpresasMantenimiento.Add(new EmpresaMantenimiento { Id = 1, Nombre = "TechFix" });
+        Db.Mantenimientos.Add(new Mantenimiento { Id = 1, IdEmpresa = 1, FechaMantenimiento = primerDia, FechaFinalMantenimiento = ultimoDia });
+        Db.DetallesMantenimientos.Add(new DetalleMantenimiento { IdMantenimiento = 1, IdEquipo = equipoId });
+        await Db.SaveChangesAsync();
+    }
+
     private async Task SeedLoan(EstadoPrestamo estado, int equipoId, DateTime inicio, DateTime fin)
     {
+        if (!await Db.Usuarios.AnyAsync())
+            Db.Usuarios.Add(new Usuario { Carnet = "U001", Email = "u001@ucb.edu.bo", IdCarrera = 1 });
+
         var prestamo = new Prestamo
         {
+            Carnet = "U001",
             EstadoPrestamo = estado,
             FechaSolicitud = DateTime.UtcNow,
             FechaPrestamoEsperada = inicio,
@@ -281,7 +307,8 @@ internal class CarritoServiceTests : ServiceTest<CarritoService>
         Db.Prestamos.Add(prestamo);
         await Db.SaveChangesAsync();
 
-        Db.DetallesPrestamos.Add(new DetallePrestamo { IdPrestamo = prestamo.Id, IdEquipo = equipoId, EstadoEliminado = false });
+        var grupo = (await Db.Equipos.SingleAsync(e => e.Id == equipoId)).IdGrupoEquipo;
+        Db.DetallesPrestamos.Add(new DetallePrestamo { IdPrestamo = prestamo.Id, IdGrupoEquipo = grupo, IdEquipo = equipoId, EstadoEliminado = false });
         await Db.SaveChangesAsync();
     }
 

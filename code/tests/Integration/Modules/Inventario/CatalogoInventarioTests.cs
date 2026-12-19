@@ -39,7 +39,9 @@ internal class CatalogoInventarioTests : ServiceTest<ICrudService<CatalogoInvent
     public async Task Delete_RejectsCatalogAssignedToEquipment()
     {
         var result = await Sut.Create(new CatalogoInventarioDto { Nombre = "Sala principal" });
-        Db.Equipos.Add(new Equipo { Id = 1, IdAmbiente = result.Value.Id, CodigoImt = 1 });
+        Db.Categorias.Add(new Categoria { Id = 1, Nombre = "General" });
+        Db.GruposEquipos.Add(new GrupoEquipo { Id = 1, Nombre = "Sensor", IdCategoria = 1 });
+        Db.Equipos.Add(new Equipo { Id = 1, IdGrupoEquipo = 1, IdAmbiente = result.Value.Id, CodigoImt = 1 });
         await Db.SaveChangesAsync();
         (await Sut.Delete(result.Value.Id!.Value)).Status.Should().Be(ResultStatus.Conflict);
     }
@@ -65,7 +67,7 @@ internal class CatalogoInventarioTests : ServiceTest<ICrudService<CatalogoInvent
     [TestCase(TipoUsuario.Administrador_Laboratorio, true)]
     public async Task Create_RejectsInvalidResponsible(TipoUsuario rol, bool bloqueado)
     {
-        Db.Usuarios.Add(new Usuario { Carnet = "123", Rol = rol, Bloqueado = bloqueado });
+        Db.Usuarios.Add(new Usuario { IdCarrera = 1, Carnet = "123", Rol = rol, Bloqueado = bloqueado });
         await Db.SaveChangesAsync();
         (await Sut.Create(new CatalogoInventarioDto { Nombre = "Sala", CarnetAdministrador = "123" }))
             .Status.Should().Be(ResultStatus.Invalid);
@@ -74,7 +76,7 @@ internal class CatalogoInventarioTests : ServiceTest<ICrudService<CatalogoInvent
     [Test]
     public async Task GetAll_ProjectsResponsibleFullName()
     {
-        Db.Usuarios.Add(new Usuario { Carnet = "123", Nombre = "Fernando", ApellidoPaterno = "Terrazas", ApellidoMaterno = "Llanos", Rol = TipoUsuario.Administrador_Laboratorio });
+        Db.Usuarios.Add(new Usuario { IdCarrera = 1, Carnet = "123", Nombre = "Fernando", ApellidoPaterno = "Terrazas", ApellidoMaterno = "Llanos", Rol = TipoUsuario.Administrador_Laboratorio });
         await Db.SaveChangesAsync();
         (await Sut.Create(new CatalogoInventarioDto { Nombre = "Sala", CarnetAdministrador = "123" })).IsSuccess.Should().BeTrue();
         var result = await Sut.GetAll();
@@ -106,27 +108,28 @@ internal class CatalogoInventarioTests : ServiceTest<ICrudService<CatalogoInvent
     [Test]
     public async Task LoanLocation_UsesFurnitureEnvironmentBeforeLegacyEquipmentEnvironment()
     {
-        Db.Usuarios.Add(new Usuario { Carnet = "123", Nombre = "Ana", ApellidoPaterno = "Perez", ApellidoMaterno = "Lopez", Rol = TipoUsuario.Administrador_Laboratorio });
+        Db.Usuarios.Add(new Usuario { IdCarrera = 1, Carnet = "123", Nombre = "Ana", ApellidoPaterno = "Perez", ApellidoMaterno = "Lopez", Rol = TipoUsuario.Administrador_Laboratorio });
         Db.Ambientes.AddRange(new Ambiente { Id = 1, Nombre = "Laboratorio", CarnetAdministrador = "123" }, new Ambiente { Id = 2, Nombre = "Antiguo" });
         Db.Muebles.Add(new Mueble { Id = 1, Nombre = "Mueble A", IdAmbiente = 1, Ubicacion = "Entrada" });
         Db.Gaveteros.Add(new Gavetero { Id = 1, Nombre = "Gavetero 2", IdMueble = 1 });
-        Db.GruposEquipos.Add(new GrupoEquipo { Id = 1, Nombre = "Sensor" });
+        Db.Categorias.Add(new Categoria { Id = 1, Nombre = "General" });
+        Db.GruposEquipos.Add(new GrupoEquipo { IdCategoria = 1, Id = 1, Nombre = "Sensor" });
         Db.Equipos.Add(new Equipo { Id = 1, CodigoImt = 123, IdGavetero = 1, IdAmbiente = 2, IdGrupoEquipo = 1 });
         Db.Prestamos.Add(new Prestamo { Id = 1, Carnet = "123" });
         Db.DetallesPrestamos.Add(new DetallePrestamo { IdPrestamo = 1, IdEquipo = 1, IdGrupoEquipo = 1 });
         await Db.SaveChangesAsync();
         var result = await new PrestamoReadRepository(Db).Get(1);
-        result.IsSuccess.Should().BeTrue();
-        result.Value.UbicacionEquipo.Should().Be("Laboratorio");
-        result.Value.NombreMueble.Should().Be("Mueble A");
-        result.Value.NombreGavetero.Should().Be("Gavetero 2");
-        result.Value.AdministradorAmbiente.Should().Be("Ana Perez Lopez");
+        result.Should().NotBeNull();
+        result!.UbicacionEquipo.Should().Be("Laboratorio");
+        result!.NombreMueble.Should().Be("Mueble A");
+        result!.NombreGavetero.Should().Be("Gavetero 2");
+        result!.AdministradorAmbiente.Should().Be("Ana Perez Lopez");
         var equipment = await new EquipoRepository(Db, new EquipoMapper(), []).Get(1);
-        equipment.IsSuccess.Should().BeTrue();
-        equipment.Value.Ubicacion.Should().Be("Laboratorio");
+        equipment.Should().NotBeNull();
+        equipment!.Ubicacion.Should().Be("Laboratorio");
         var furniture = await new Repository<Mueble, MuebleDto>(Db, new MuebleMapper()).Get(1);
-        furniture.IsSuccess.Should().BeTrue();
-        furniture.Value.NombreAmbiente.Should().Be("Laboratorio");
+        furniture.Should().NotBeNull();
+        furniture!.NombreAmbiente.Should().Be("Laboratorio");
     }
 
     private static ICrudService<CatalogoInventarioDto> Catalog(ApplicationDbContext db, string key)

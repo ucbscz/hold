@@ -1,4 +1,3 @@
-using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
 using UCB_Hold.Server.Modules.Auditoria.Application;
 using UCB_Hold.Server.Modules.Notificaciones.Application;
@@ -18,11 +17,11 @@ public sealed class UsuarioReadRepository
 
     public UsuarioReadRepository(ApplicationDbContext dbContext) => _dbContext = dbContext;
 
-    public async Task<Result<List<UsuarioDto>>> GetAll(
+    public async Task<List<UsuarioDto>> GetAll(
         CancellationToken cancellationToken = default
     ) => await GetPage(1, Paginacion.MaxPageSize, cancellationToken);
 
-    public async Task<Result<List<UsuarioDto>>> GetPage(
+    public async Task<List<UsuarioDto>> GetPage(
         int page,
         int pageSize,
         CancellationToken cancellationToken = default
@@ -59,7 +58,7 @@ public sealed class UsuarioReadRepository
             )
             .ToListAsync(cancellationToken);
 
-        return Result<List<UsuarioDto>>.Success(dtos);
+        return dtos;
     }
 
     public async Task<string?> GetDisplayName(

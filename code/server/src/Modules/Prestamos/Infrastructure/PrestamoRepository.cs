@@ -1,4 +1,3 @@
-using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
 using PrestamoEntity = UCB_Hold.Server.Modules.Prestamos.Domain.Prestamo;
 using UCB_Hold.Server.Modules.Prestamos.Application;
@@ -19,9 +18,9 @@ public class PrestamoRepository : Repository<PrestamoEntity, PrestamoDto>, IPres
     )
         : base(dbContext, mapper) => _queries = queries;
 
-    public override Task<Result<List<PrestamoDto>>> GetAll() => _queries.GetAll();
+    public override Task<List<PrestamoDto>> GetAll() => _queries.GetAll();
 
-    public override Task<Result<PrestamoDto>> Get(int id) => _queries.Get(id);
+    public override Task<PrestamoDto?> Get(int id) => _queries.Get(id);
 
     protected override Task CascadeDelete(PrestamoEntity loan) =>
         CascadeLeaf<DetallePrestamo>(detail => detail.IdPrestamo == loan.Id);

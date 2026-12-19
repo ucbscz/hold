@@ -1,5 +1,4 @@
 using System.Globalization;
-using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
 using AccesorioEntity = UCB_Hold.Server.Modules.Inventario.Domain.Accesorio;
 using UCB_Hold.Server.Modules.Inventario.Application;
@@ -12,47 +11,20 @@ public class AccesorioRepository : Repository<AccesorioEntity, AccesorioDto>
     public AccesorioRepository(ApplicationDbContext dbContext, AccesorioMapper mapper)
         : base(dbContext, mapper) { }
 
-    public override async Task<Result<AccesorioDto>> Create(AccesorioEntity entity)
-    {
-        var result = await base.Create(entity);
-
-        if (!result.IsSuccess)
-            return result;
-
-        return await Get(entity.Id);
-    }
-
-    public override async Task<Result<AccesorioDto>> Update(AccesorioEntity entity)
-    {
-        var result = await base.Update(entity);
-
-        if (!result.IsSuccess)
-            return result;
-
-        return await Get(entity.Id);
-    }
-
-    public override async Task<Result<List<AccesorioDto>>> GetAll()
+    public override async Task<List<AccesorioDto>> GetAll()
     {
         var rows = await WithEquipo(DbContext.Accesorios.AsNoTracking()).ToListAsync();
-
-        var dtos = rows
-            .Select(row => ToDto(row.Accesorio, row.CodigoImt, row.NombreEquipo))
-            .ToList();
-
-        return Result<List<AccesorioDto>>.Success(dtos);
+        return rows.ConvertAll(row => ToDto(row.Accesorio, row.CodigoImt, row.NombreEquipo));
     }
 
-    public override async Task<Result<AccesorioDto>> Get(int id)
+    public override async Task<AccesorioDto?> Get(int id)
     {
         var row = await WithEquipo(
                 DbContext.Accesorios.AsNoTracking().Where(accesorio => accesorio.Id == id)
             )
             .FirstOrDefaultAsync();
 
-        var dto = row == null ? null : ToDto(row.Accesorio, row.CodigoImt, row.NombreEquipo);
-
-        return dto == null ? Result<AccesorioDto>.NotFound() : Result<AccesorioDto>.Success(dto);
+        return row == null ? null : ToDto(row.Accesorio, row.CodigoImt, row.NombreEquipo);
     }
 
     private sealed record AccesorioRow(AccesorioEntity Accesorio, int CodigoImt, string? NombreEquipo);

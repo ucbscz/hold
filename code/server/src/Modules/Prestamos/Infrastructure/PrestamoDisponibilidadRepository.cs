@@ -60,15 +60,13 @@ public sealed class PrestamoDisponibilidadRepository : IDisponibilidadEquipos
             if (!await TryAssign(prestamoId, actor, cancellationToken))
                 return false;
 
-            if (transaction != null)
-                await transaction.CommitAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
 
             return true;
         }
         catch (Exception exception) when (TransaccionSerializable.IsSerializationFailure(exception))
         {
-            if (transaction != null)
-                await transaction.RollbackAsync(cancellationToken);
+            await transaction.RollbackAsync(cancellationToken);
             return false;
         }
     }

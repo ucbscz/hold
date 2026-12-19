@@ -50,7 +50,7 @@ public class GrupoEquipoRepository : Repository<GrupoEquipoEntity, GrupoEquipoDt
         if (!string.IsNullOrWhiteSpace(categoria))
             query = query.Where(g => g.Categoria != null && g.Categoria.Nombre == categoria);
 
-        return await ProjectTo(query).ToListAsync();
+        return await ProjectTo(query.OrderBy(g => g.Id)).ToListAsync();
     }
 
     public async Task<List<GrupoEquipoDto>> GetByIds(

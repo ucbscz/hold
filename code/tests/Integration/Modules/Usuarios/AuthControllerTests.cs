@@ -26,7 +26,6 @@ internal class AuthControllerTests : ServiceTest<IServiceProvider>
     public async Task SeedUser()
     {
         _authentication = new Mock<IAuthenticationService>();
-        Db.Carreras.Add(new Carrera { Id = 1, Nombre = "Ingeniería" });
         Db.Usuarios.Add(new Usuario { Carnet = "U001", Email = "u001@ucb.edu.bo", IdCarrera = 1 });
         await Db.SaveChangesAsync();
     }

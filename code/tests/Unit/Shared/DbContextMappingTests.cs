@@ -12,7 +12,7 @@ internal class DbContextMappingTests
 {
     private static ApplicationDbContext BuildContext()
         => new(new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseNpgsql()
             .Options);
 
     [Test]

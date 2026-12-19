@@ -12,11 +12,11 @@ public sealed class UsuarioConsultaService(
 {
     private static readonly TimeSpan UsuarioCacheTtl = TimeSpan.FromMinutes(30);
 
-    public Task<Result<List<UsuarioDto>>> GetAll(
+    public async Task<Result<List<UsuarioDto>>> GetAll(
         int page,
         int pageSize,
         CancellationToken cancellationToken
-    ) => repository.GetPage(page, pageSize, cancellationToken);
+    ) => Result<List<UsuarioDto>>.Success(await repository.GetPage(page, pageSize, cancellationToken));
 
     public async Task<Result<UsuarioDto>> GetVisible(
         string carnet,

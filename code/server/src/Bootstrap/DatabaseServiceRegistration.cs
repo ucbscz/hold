@@ -1,8 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
-using UCB_Hold.Server.Modules.Inventario.Domain;
-using UCB_Hold.Server.Modules.Prestamos.Domain;
-using UCB_Hold.Server.Modules.Usuarios.Domain;
 using UCB_Hold.Server.Shared.Configuration;
 using UCB_Hold.Server.Shared.Persistence;
 using UCB_Hold.Server.Shared.Persistence.RowLevelSecurity;
@@ -16,13 +12,7 @@ public static class DatabaseServiceRegistration
         IConfiguration configuration
     )
     {
-        var dataSourceBuilder = new NpgsqlDataSourceBuilder(
-            configuration.GetConnectionString(ConfigurationKeys.PostgreSql)
-        );
-        dataSourceBuilder.MapEnum<EstadoPrestamo>(PostgresEnumNames.EstadoPrestamo);
-        dataSourceBuilder.MapEnum<TipoUsuario>(PostgresEnumNames.TipoUsuario);
-        dataSourceBuilder.MapEnum<EstadoEquipo>(PostgresEnumNames.EstadoEquipo);
-        var dataSource = dataSourceBuilder.Build();
+        var dataSource = PostgresDataSource.Create(configuration.GetConnectionString(ConfigurationKeys.PostgreSql));
 
         services.AddSingleton(dataSource);
         services.AddDbContext<ApplicationDbContext>(

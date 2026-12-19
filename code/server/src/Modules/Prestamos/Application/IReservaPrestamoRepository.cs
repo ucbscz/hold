@@ -12,7 +12,6 @@ public interface IReservaPrestamoRepository
 {
     Task<ConflictoReserva?> Atomicamente(
         Func<Task<bool>> trabajo,
-        Func<int> prestamoCreado,
         CancellationToken cancellationToken
     );
 

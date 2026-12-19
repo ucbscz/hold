@@ -5,6 +5,7 @@ using UCB_Hold.Server.Modules.Inventario.Domain;
 using UCB_Hold.Server.Modules.Inventario.Infrastructure;
 using UCB_Hold.Server.Modules.Usuarios.Domain;
 using UCB_Hold.Server.Shared.Persistence;
+using UCB_Hold.Tests.Helpers;
 
 namespace UCB_Hold.Tests.Unit.Modules.Inventario;
 
@@ -16,13 +17,9 @@ public class GrupoEquipoRepositoryTests
     private GrupoEquipoMapper _mapper = null!;
 
     [SetUp]
-    public void SetUp()
+    public async Task SetUp()
     {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .Options;
-
-        _dbContext = new ApplicationDbContext(options);
+        _dbContext = (await TestDatabase.Create()).NewContext();
         _mapper = new GrupoEquipoMapper();
         var equipoMapper = new EquipoMapper();
         var equipoRepository = new EquipoRepository(_dbContext, equipoMapper, []);
@@ -84,7 +81,6 @@ public class GrupoEquipoRepositoryTests
     {
         var categoria = new Categoria { Id = 30, Nombre = "Cat3" };
         _dbContext.Categorias.Add(categoria);
-        _dbContext.Carreras.Add(new Carrera { Id = 1, Nombre = "Ingeniería Mecatrónica", Codigo = "IMT" });
         _dbContext.GruposEquipos.AddRange(
             new GrupoEquipo { Id = 1, Nombre = "G1", Modelo = "", Marca = "", Categoria = categoria, IdCarrera = 1 },
             new GrupoEquipo { Id = 2, Nombre = "G2", Modelo = "", Marca = "", Categoria = categoria }
@@ -93,8 +89,8 @@ public class GrupoEquipoRepositoryTests
 
         var result = await _repository.GetAll();
 
-        result.Value.Single(g => g.Id == 1).CodigoCarrera.Should().Be("IMT");
-        result.Value.Single(g => g.Id == 2).CodigoCarrera.Should().BeNull();
+        result.Single(g => g.Id == 1).CodigoCarrera.Should().Be("IMT");
+        result.Single(g => g.Id == 2).CodigoCarrera.Should().BeNull();
     }
 
     [Test]

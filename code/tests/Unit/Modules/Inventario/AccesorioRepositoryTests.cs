@@ -4,6 +4,7 @@ using UCB_Hold.Server.Modules.Inventario.Application;
 using UCB_Hold.Server.Modules.Inventario.Domain;
 using UCB_Hold.Server.Modules.Inventario.Infrastructure;
 using UCB_Hold.Server.Shared.Persistence;
+using UCB_Hold.Tests.Helpers;
 
 namespace UCB_Hold.Tests.Unit.Modules.Inventario;
 
@@ -15,13 +16,10 @@ public class AccesorioRepositoryTests
     private AccesorioMapper _mapper = null!;
 
     [SetUp]
-    public void SetUp()
+    public async Task SetUp()
     {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .Options;
-
-        _dbContext = new ApplicationDbContext(options);
+        _dbContext = (await TestDatabase.Create()).NewContext();
+        await TestCatalog.SeedEquipo(_dbContext);
         _mapper = new AccesorioMapper();
         _repository = new AccesorioRepository(_dbContext, _mapper);
     }
@@ -35,32 +33,20 @@ public class AccesorioRepositoryTests
     [Test]
     public async Task Create_ValidEntity_ReturnsCreated()
     {
-        _dbContext.Equipos.Add(new Equipo { Id = 10, CodigoImt = 123, Descripcion = "Eq1", NumeroSerial = "1", EstadoEliminado = false });
         await _dbContext.SaveChangesAsync();
 
         var entity = new Accesorio { Nombre = "Acc1", IdEquipo = 10, Modelo = "", EstadoEliminado = false };
-        var result = await _repository.Create(entity);
+        await _repository.Add(entity);
+        var result = await _repository.Get(entity.Id);
 
-        result.IsSuccess.Should().BeTrue();
-        result.Value.Should().NotBeNull();
-        result.Value!.Nombre.Should().Be("Acc1");
+        result.Should().NotBeNull();
+        result.Should().NotBeNull();
+        result!.Nombre.Should().Be("Acc1");
     }
 
     [Test]
     public async Task Create_DeletedEntity_PersistsItAsActive()
     {
-        _dbContext.Equipos.Add(
-            new Equipo
-            {
-                Id = 10,
-                CodigoImt = 123,
-                Descripcion = "Eq1",
-                NumeroSerial = "1",
-                EstadoEliminado = false,
-            }
-        );
-        await _dbContext.SaveChangesAsync();
-
         var entity = new Accesorio
         {
             Nombre = "Acc1",
@@ -69,9 +55,10 @@ public class AccesorioRepositoryTests
             EstadoEliminado = true,
         };
 
-        var result = await _repository.Create(entity);
+        await _repository.Add(entity);
+        var result = await _repository.Get(entity.Id);
 
-        result.IsSuccess.Should().BeTrue();
+        result.Should().NotBeNull();
         var stored = await _dbContext.Accesorios.SingleAsync();
         stored.EstadoEliminado.Should().BeFalse();
     }
@@ -79,7 +66,6 @@ public class AccesorioRepositoryTests
     [Test]
     public async Task Update_ValidEntity_ReturnsSuccess()
     {
-        _dbContext.Equipos.Add(new Equipo { Id = 10, CodigoImt = 123, Descripcion = "Eq1", NumeroSerial = "1", EstadoEliminado = false });
         var entity = new Accesorio { Nombre = "Acc1", IdEquipo = 10, Modelo = "", EstadoEliminado = false };
         _dbContext.Accesorios.Add(entity);
         await _dbContext.SaveChangesAsync();
@@ -87,8 +73,8 @@ public class AccesorioRepositoryTests
         entity.Nombre = "Acc1-Updated";
         var result = await _repository.Update(entity);
 
-        result.IsSuccess.Should().BeTrue();
-        result.Value!.Nombre.Should().Be("Acc1-Updated");
+        result.Should().BeTrue();
+        (await _repository.Get(entity.Id))!.Nombre.Should().Be("Acc1-Updated");
     }
 
     [Test]
@@ -96,6 +82,7 @@ public class AccesorioRepositoryTests
     {
         var entity = new Accesorio
         {
+            IdEquipo = TestCatalog.EquipoId,
             Id = 999,
             Nombre = "Acc1",
             Modelo = "",
@@ -104,7 +91,7 @@ public class AccesorioRepositoryTests
 
         var result = await _repository.Update(entity);
 
-        result.Status.Should().Be(Ardalis.Result.ResultStatus.NotFound);
+        result.Should().BeFalse();
         (await _dbContext.Accesorios.IgnoreQueryFilters().CountAsync()).Should().Be(0);
     }
 
@@ -113,6 +100,7 @@ public class AccesorioRepositoryTests
     {
         var entity = new Accesorio
         {
+            IdEquipo = TestCatalog.EquipoId,
             Nombre = "Acc1",
             Modelo = "",
             EstadoEliminado = true,
@@ -125,7 +113,7 @@ public class AccesorioRepositoryTests
         entity.EstadoEliminado = false;
         var result = await _repository.Update(entity);
 
-        result.Status.Should().Be(Ardalis.Result.ResultStatus.NotFound);
+        result.Should().BeFalse();
         var stored = await _dbContext.Accesorios.IgnoreQueryFilters().SingleAsync();
         stored.Nombre.Should().Be("Acc1");
         stored.EstadoEliminado.Should().BeTrue();
@@ -134,13 +122,13 @@ public class AccesorioRepositoryTests
     [Test]
     public async Task Delete_ExistingId_ReturnsSuccess()
     {
-        var entity = new Accesorio { Nombre = "Acc1", EstadoEliminado = false };
+        var entity = new Accesorio { IdEquipo = TestCatalog.EquipoId, Nombre = "Acc1", EstadoEliminado = false };
         _dbContext.Accesorios.Add(entity);
         await _dbContext.SaveChangesAsync();
 
         var result = await _repository.Delete(entity.Id);
 
-        result.IsSuccess.Should().BeTrue();
+        result.Should().BeTrue();
         var inDb = await _dbContext.Accesorios.FindAsync(entity.Id);
         inDb.Should().NotBeNull();
         inDb!.EstadoEliminado.Should().BeTrue();
@@ -151,21 +139,20 @@ public class AccesorioRepositoryTests
     {
         var result = await _repository.Delete(999);
 
-        result.Status.Should().Be(Ardalis.Result.ResultStatus.NotFound);
+        result.Should().BeFalse();
     }
 
     [Test]
     public async Task Get_ExistingId_ReturnsDto()
     {
-        _dbContext.Equipos.Add(new Equipo { Id = 10, CodigoImt = 123, Descripcion = "Eq1", NumeroSerial = "1", EstadoEliminado = false });
         var entity = new Accesorio { Nombre = "Acc1", IdEquipo = 10, Modelo = "", EstadoEliminado = false };
         _dbContext.Accesorios.Add(entity);
         await _dbContext.SaveChangesAsync();
 
         var result = await _repository.Get(entity.Id);
 
-        result.IsSuccess.Should().BeTrue();
-        result.Value!.Nombre.Should().Be("Acc1");
+        result.Should().NotBeNull();
+        result!.Nombre.Should().Be("Acc1");
     }
 
     [Test]
@@ -173,20 +160,18 @@ public class AccesorioRepositoryTests
     {
         var result = await _repository.Get(999);
 
-        result.Status.Should().Be(Ardalis.Result.ResultStatus.NotFound);
+        result.Should().BeNull();
     }
 
     [Test]
     public async Task GetAll_ReturnsListOfDtos()
     {
-        _dbContext.Equipos.Add(new Equipo { Id = 10, CodigoImt = 123, Descripcion = "Eq1", NumeroSerial = "1", EstadoEliminado = false });
         _dbContext.Accesorios.Add(new Accesorio { Nombre = "Acc1", IdEquipo = 10, Modelo = "", EstadoEliminado = false });
         _dbContext.Accesorios.Add(new Accesorio { Nombre = "Acc2", IdEquipo = 10, Modelo = "", EstadoEliminado = false });
         await _dbContext.SaveChangesAsync();
 
         var result = await _repository.GetAll();
 
-        result.IsSuccess.Should().BeTrue();
-        result.Value.Should().HaveCount(2);
+        result.Should().HaveCount(2);
     }
 }

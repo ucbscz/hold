@@ -21,10 +21,11 @@ internal static class PrestamosTestData
     public static async Task SeedCatalog(ApplicationDbContext db)
     {
         db.Usuarios.AddRange(
-            new Usuario { Carnet = Carnet, Nombre = "Test", ApellidoPaterno = "User", Email = "u001@ucb.edu.bo" },
-            new Usuario { Carnet = OtroCarnet, Nombre = "Otro", ApellidoPaterno = "User", Email = "u002@ucb.edu.bo" },
-            new Usuario { Carnet = AdminCarnet, Nombre = "Ana", Email = "admin@ucb.edu.bo", Rol = TipoUsuario.Administrador }
+            new Usuario { IdCarrera = 1, Carnet = Carnet, Nombre = "Test", ApellidoPaterno = "User", Email = "u001@ucb.edu.bo" },
+            new Usuario { IdCarrera = 1, Carnet = OtroCarnet, Nombre = "Otro", ApellidoPaterno = "User", Email = "u002@ucb.edu.bo" },
+            new Usuario { IdCarrera = 1, Carnet = AdminCarnet, Nombre = "Ana", Email = "admin@ucb.edu.bo", Rol = TipoUsuario.Administrador }
         );
+        db.Categorias.Add(new Categoria { Id = 1, Nombre = "General" });
         db.GruposEquipos.Add(new GrupoEquipo { Id = GrupoId, Nombre = "Grupo Test", Modelo = "M1", Marca = "Marca", IdCategoria = 1 });
         db.Equipos.AddRange(Equipo(1), Equipo(2));
         await db.SaveChangesAsync();

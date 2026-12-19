@@ -32,11 +32,19 @@ public class Service<TEntity, TRepository, TDto> : ICrudService<TDto>
 
     protected TDto MapToDto(TEntity entity) => _mapper.ToDto(entity);
 
-    protected virtual async Task<Result<TDto>> CreateEntity(TEntity entity) =>
-        await Repository.Create(entity);
+    protected virtual async Task<Result<TDto>> CreateEntity(TEntity entity)
+    {
+        await Repository.Add(entity);
+        return Result<TDto>.Created(await Repository.Get(entity.Id) ?? MapToDto(entity));
+    }
 
-    protected virtual async Task<Result<TDto>> UpdateEntity(TEntity entity) =>
-        await Repository.Update(entity);
+    protected virtual async Task<Result<TDto>> UpdateEntity(TEntity entity)
+    {
+        if (!await Repository.Update(entity))
+            return Result<TDto>.NotFound();
+
+        return Result<TDto>.Success(await Repository.Get(entity.Id) ?? MapToDto(entity));
+    }
 
     public virtual async Task<Result<TDto>> Create(TDto dto)
     {
@@ -63,7 +71,7 @@ public class Service<TEntity, TRepository, TDto> : ICrudService<TDto>
             await _audit.Updated(
                 typeof(TEntity).Name,
                 id.ToString(CultureInfo.InvariantCulture),
-                previous.IsSuccess ? previous.Value : null,
+                previous,
                 result.Value
             );
 
@@ -73,24 +81,20 @@ public class Service<TEntity, TRepository, TDto> : ICrudService<TDto>
     public virtual async Task<Result<object>> Delete(int id)
     {
         var previous = await Repository.Get(id);
-        var result = await Repository.Delete(id);
 
-        if (result.IsSuccess)
-            await _audit.Deleted(
-                typeof(TEntity).Name,
-                id.ToString(CultureInfo.InvariantCulture),
-                previous.IsSuccess ? previous.Value : null
-            );
+        if (!await Repository.Delete(id))
+            return Result<object>.NotFound();
 
-        return result;
+        await _audit.Deleted(typeof(TEntity).Name, id.ToString(CultureInfo.InvariantCulture), previous);
+        return Result<object>.Success(null!);
     }
 
-    public virtual async Task<Result<TDto>> Get(int id) => await Repository.Get(id);
+    public virtual async Task<Result<TDto>> Get(int id) => (await Repository.Get(id)).OrNotFound();
 
-    public virtual async Task<Result<List<TDto>>> GetAll() => await Repository.GetAll();
+    public virtual async Task<Result<List<TDto>>> GetAll() => Result<List<TDto>>.Success(await Repository.GetAll());
 
-    public virtual Task<Result<List<TDto>>> GetPage(int page, int pageSize) =>
-        Repository.GetPage(page, pageSize);
+    public virtual async Task<Result<List<TDto>>> GetPage(int page, int pageSize) =>
+        Result<List<TDto>>.Success(await Repository.GetPage(page, pageSize));
 
     private async Task<Result<TDto>> ValidateAndCreate(TDto dto)
     {

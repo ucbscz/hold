@@ -1,4 +1,3 @@
-using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
 using UsuarioEntity = UCB_Hold.Server.Modules.Usuarios.Domain.Usuario;
 using UCB_Hold.Server.Modules.Usuarios.Application;
@@ -23,9 +22,9 @@ public class UsuarioRepository : Repository<UsuarioEntity, UsuarioDto>, IUsuario
         _eliminaciones = eliminaciones.ToList();
     }
 
-    public override Task<Result<List<UsuarioDto>>> GetAll() => _queries.GetAll();
+    public override Task<List<UsuarioDto>> GetAll() => _queries.GetAll();
 
-    public Task<Result<List<UsuarioDto>>> GetPage(
+    public Task<List<UsuarioDto>> GetPage(
         int page,
         int pageSize,
         CancellationToken cancellationToken = default
@@ -53,7 +52,7 @@ public class UsuarioRepository : Repository<UsuarioEntity, UsuarioDto>, IUsuario
         .Usuarios.IgnoreQueryFilters()
         .FirstOrDefaultAsync(user => user.Carnet == carnet && user.EstadoEliminado, cancellationToken);
 
-    public async Task<Result<object>> Delete(
+    public async Task<bool> Delete(
         string carnet,
         CancellationToken cancellationToken = default
     )
@@ -61,11 +60,11 @@ public class UsuarioRepository : Repository<UsuarioEntity, UsuarioDto>, IUsuario
         var entity = await GetTrackedByCarnet(carnet, cancellationToken);
 
         if (entity == null)
-            return Result<object>.NotFound();
+            return false;
 
         await SoftDelete(entity);
         await DbContext.SaveChangesAsync(cancellationToken);
-        return Result<object>.Success(null!);
+        return true;
     }
 
     public Task UpdateEntity(
@@ -94,14 +93,14 @@ public class UsuarioRepository : Repository<UsuarioEntity, UsuarioDto>, IUsuario
             return;
 
         var motivo = UsuarioEntity.MotivoDeBloqueo(isBlocked, reason);
-        await DbContext.UpdateWhere(
-            DbContext.Usuarios.Where(user => carnets.Contains(user.Carnet)),
-            update => update
-                .SetProperty(user => user.Bloqueado, isBlocked)
-                .SetProperty(user => user.MotivoBloqueo, motivo),
-            user => user.CambiarBloqueo(isBlocked, reason),
-            cancellationToken
-        );
+        await DbContext
+            .Usuarios.Where(user => carnets.Contains(user.Carnet))
+            .ExecuteUpdateAsync(
+                update => update
+                    .SetProperty(user => user.Bloqueado, isBlocked)
+                    .SetProperty(user => user.MotivoBloqueo, motivo),
+                cancellationToken
+            );
     }
 
     protected override async Task CascadeDelete(UsuarioEntity user)

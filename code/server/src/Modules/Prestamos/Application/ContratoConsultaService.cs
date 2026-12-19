@@ -27,8 +27,8 @@ public sealed class ContratoConsultaService(
 
         var contrato = await repository.Get(contratoId);
 
-        return contrato.IsSuccess
-            ? Result<ContratoDto>.Success(await Desproteger(contrato.Value, prestamoId, cancellationToken))
+        return contrato != null
+            ? Result<ContratoDto>.Success(await Desproteger(contrato, prestamoId, cancellationToken))
             : Result<ContratoDto>.Error("Contrato no encontrado");
     }
 

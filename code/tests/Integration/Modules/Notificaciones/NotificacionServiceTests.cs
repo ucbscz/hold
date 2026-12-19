@@ -18,6 +18,8 @@ internal class NotificacionServiceTests : ServiceTest<NotificacionService>
     [Test]
     public async Task Create_GuardaYListaPorCarnet()
     {
+        Db.Usuarios.Add(BuildUsuario("U001", TipoUsuario.Estudiante));
+        await Db.SaveChangesAsync();
         await Sut.Create(
             "U001",
             TipoNotificacion.PrestamoAprobado,
@@ -37,6 +39,8 @@ internal class NotificacionServiceTests : ServiceTest<NotificacionService>
     [Test]
     public async Task GetByCarnet_SoloDelUsuario()
     {
+        Db.Usuarios.AddRange(BuildUsuario("U001", TipoUsuario.Estudiante), BuildUsuario("U002", TipoUsuario.Estudiante));
+        await Db.SaveChangesAsync();
         await Sut.Create("U001", TipoNotificacion.PrestamoAprobado, "Para U001");
         await Sut.Create("U002", TipoNotificacion.PrestamoRechazado, "Para U002");
 

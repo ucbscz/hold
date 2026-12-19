@@ -84,6 +84,7 @@ internal class AuditLogServiceTests : ServiceTest<AuditLogService>
     {
         Db.Usuarios.Add(new Usuario
         {
+            IdCarrera = 1,
             Carnet = Carnet,
             Nombre = "Fernando",
             ApellidoPaterno = "Terrazas",

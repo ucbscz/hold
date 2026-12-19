@@ -79,7 +79,7 @@ internal class VerificacionCorreoServiceTests : ServiceTest<VerificacionCorreoSe
 
     private async Task SeedUser(bool verified)
     {
-        Db.Usuarios.Add(new Usuario { Carnet = "U001", Email = "u001@ucb.edu.bo", EmailVerificado = verified });
+        Db.Usuarios.Add(new Usuario { IdCarrera = 1, Carnet = "U001", Email = "u001@ucb.edu.bo", EmailVerificado = verified });
         await Db.SaveChangesAsync();
     }
 

@@ -1,4 +1,3 @@
-using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
 using PrestamoEntity = UCB_Hold.Server.Modules.Prestamos.Domain.Prestamo;
 using UCB_Hold.Server.Modules.Prestamos.Application;
@@ -21,15 +20,13 @@ public sealed class PrestamoReadRepository : IPrestamoConsultas
 
     private IQueryable<PrestamoEntity> Prestamos => _dbContext.Prestamos.AsNoTracking();
 
-    public async Task<Result<List<PrestamoDto>>> GetAll(CancellationToken cancellationToken = default) =>
-        Result<List<PrestamoDto>>.Success(
-            await GetPage(null, null, 0, MaxPageSize, cancellationToken: cancellationToken)
-        );
+    public Task<List<PrestamoDto>> GetAll(CancellationToken cancellationToken = default) =>
+        GetPage(null, null, 0, MaxPageSize, cancellationToken: cancellationToken);
 
-    public async Task<Result<PrestamoDto>> Get(int id, CancellationToken cancellationToken = default) =>
+    public async Task<PrestamoDto?> Get(int id, CancellationToken cancellationToken = default) =>
         Single(await _listado.Load(Prestamos.Where(loan => loan.Id == id), cancellationToken));
 
-    public async Task<Result<PrestamoDto>> GetAuthorized(
+    public async Task<PrestamoDto?> GetAuthorized(
         int id,
         string carnet,
         bool isAdmin,
@@ -44,7 +41,7 @@ public sealed class PrestamoReadRepository : IPrestamoConsultas
         return Single(await _listado.Load(query, cancellationToken));
     }
 
-    public async Task<Result<List<PrestamoDto>>> GetHistoryWithDetails(
+    public async Task<List<PrestamoDto>> GetHistoryWithDetails(
         string? carnetUsuario,
         EstadoPrestamo? estado,
         int page,
@@ -55,16 +52,14 @@ public sealed class PrestamoReadRepository : IPrestamoConsultas
     {
         var safePageSize = Math.Clamp(pageSize, 1, MaxPageSize);
         var safePage = Math.Clamp(page, 1, int.MaxValue / safePageSize);
-        return Result<List<PrestamoDto>>.Success(
-            await GetPage(
+        return await GetPage(
                 carnetUsuario,
                 estado,
                 (safePage - 1) * safePageSize,
                 safePageSize,
                 guardado,
                 cancellationToken
-            )
-        );
+            );
     }
 
     public async Task<List<PrestamoDto>> GetPage(
@@ -136,6 +131,5 @@ public sealed class PrestamoReadRepository : IPrestamoConsultas
             cancellationToken
         );
 
-    private static Result<PrestamoDto> Single(List<PrestamoDto> loans) =>
-        loans.FirstOrDefault() is { } loan ? Result<PrestamoDto>.Success(loan) : Result<PrestamoDto>.NotFound();
+    private static PrestamoDto? Single(List<PrestamoDto> loans) => loans.FirstOrDefault();
 }

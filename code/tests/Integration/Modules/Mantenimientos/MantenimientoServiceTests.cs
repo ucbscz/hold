@@ -8,6 +8,7 @@ using UCB_Hold.Server.Modules.Mantenimientos.Domain;
 using UCB_Hold.Server.Modules.Prestamos.Domain;
 using UCB_Hold.Server.Shared.Persistence;
 using UCB_Hold.Tests.Helpers;
+using UCB_Hold.Server.Modules.Usuarios.Domain;
 
 namespace UCB_Hold.Tests.Integration.Modules.Mantenimientos;
 
@@ -25,7 +26,8 @@ internal class MantenimientoServiceTests : ServiceTest<IServiceProvider>
     public async Task Seed()
     {
         Db.EmpresasMantenimiento.Add(new EmpresaMantenimiento { Id = 1, Nombre = "TechFix" });
-        Db.GruposEquipos.Add(new GrupoEquipo { Id = 1, Nombre = "Osciloscopio", Modelo = "M", Marca = "B" });
+        Db.Categorias.Add(new Categoria { Id = 1, Nombre = "General" });
+        Db.GruposEquipos.Add(new GrupoEquipo { IdCategoria = 1, Id = 1, Nombre = "Osciloscopio", Modelo = "M", Marca = "B" });
         Db.Equipos.Add(new Equipo { Id = 10, CodigoImt = 123, IdGrupoEquipo = 1, FechaIngresoEquipo = DateOnly.FromDateTime(DateTime.Today) });
         await Db.SaveChangesAsync();
     }
@@ -157,19 +159,21 @@ internal class MantenimientoServiceTests : ServiceTest<IServiceProvider>
     [Test]
     public async Task EstadoJob_TracksTheActiveMaintenanceWindow()
     {
-        var maintenance = new Mantenimiento { Id = 5, IdEmpresa = 1, FechaMantenimiento = DateTime.UtcNow.AddMinutes(-10), FechaFinalMantenimiento = DateTime.UtcNow.AddMinutes(10) };
+        var hoy = DateTime.UtcNow.Date;
+        var maintenance = new Mantenimiento { Id = 5, IdEmpresa = 1, FechaMantenimiento = hoy, FechaFinalMantenimiento = hoy };
         Db.Mantenimientos.Add(maintenance);
         Db.DetallesMantenimientos.Add(new DetalleMantenimiento { IdEquipo = 10, IdMantenimiento = 5 });
         await Db.SaveChangesAsync();
         var job = Sut.GetRequiredService<EstadoMantenimientoService>();
 
         await job.Execute(CancellationToken.None);
-        (await Db.Equipos.SingleAsync()).EstadoEquipo.Should().Be(EstadoEquipo.EnMantenimiento);
+        (await Db.Equipos.AsNoTracking().SingleAsync()).EstadoEquipo.Should().Be(EstadoEquipo.EnMantenimiento);
 
-        maintenance.FechaFinalMantenimiento = DateTime.UtcNow.AddMinutes(-1);
+        maintenance.FechaMantenimiento = hoy.AddDays(-2);
+        maintenance.FechaFinalMantenimiento = hoy.AddDays(-1);
         await Db.SaveChangesAsync();
         await job.Execute(CancellationToken.None);
-        (await Db.Equipos.SingleAsync()).EstadoEquipo.Should().Be(EstadoEquipo.Operativo);
+        (await Db.Equipos.AsNoTracking().SingleAsync()).EstadoEquipo.Should().Be(EstadoEquipo.Operativo);
         Db.AuditLogs.Select(log => log.Detalle).Should().Contain(
         [
             $"Equipo {TestBranding.Labels.InternalCode(123)} ingresó automáticamente a mantenimiento",
@@ -192,8 +196,10 @@ internal class MantenimientoServiceTests : ServiceTest<IServiceProvider>
 
     private async Task AddLoan(EstadoPrestamo estado)
     {
+        Db.Usuarios.Add(new Usuario { Carnet = "U001", Email = "u001@ucb.edu.bo", IdCarrera = 1 });
         var loan = new Prestamo
         {
+            Carnet = "U001",
             EstadoPrestamo = estado,
             FechaSolicitud = DateTime.UtcNow,
             FechaPrestamoEsperada = Start,
@@ -201,7 +207,7 @@ internal class MantenimientoServiceTests : ServiceTest<IServiceProvider>
         };
         Db.Prestamos.Add(loan);
         await Db.SaveChangesAsync();
-        Db.DetallesPrestamos.Add(new DetallePrestamo { IdPrestamo = loan.Id, IdEquipo = 10 });
+        Db.DetallesPrestamos.Add(new DetallePrestamo { IdPrestamo = loan.Id, IdGrupoEquipo = 1, IdEquipo = 10 });
         await Db.SaveChangesAsync();
     }
 

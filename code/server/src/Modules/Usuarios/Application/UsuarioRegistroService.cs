@@ -91,7 +91,10 @@ public sealed class UsuarioRegistroService(
     )
     {
         if (isNew)
-            return await repository.Create(entity);
+        {
+            await repository.Add(entity);
+            return Result<UsuarioDto>.Created(mapper.ToDto(entity));
+        }
 
         await repository.UpdateEntity(entity, cancellationToken: cancellationToken);
         return Result<UsuarioDto>.Success(mapper.ToDto(entity));

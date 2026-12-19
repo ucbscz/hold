@@ -1,4 +1,3 @@
-using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
 using MantenimientoEntity = UCB_Hold.Server.Modules.Mantenimientos.Domain.Mantenimiento;
 using UCB_Hold.Server.Modules.Inventario.Application;
@@ -20,7 +19,7 @@ public class MantenimientoRepository : Repository<MantenimientoEntity, Mantenimi
     )
         : base(dbContext, mapper) => _equipos = equipos;
 
-    public override async Task<Result<List<MantenimientoDto>>> GetAll()
+    public override async Task<List<MantenimientoDto>> GetAll()
     {
         var rows = await (
             from mantenimiento in DbContext.Mantenimientos.AsNoTracking()
@@ -43,12 +42,11 @@ public class MantenimientoRepository : Repository<MantenimientoEntity, Mantenimi
         ).ToListAsync();
 
         var equipos = await _equipos.Resumenes(rows.Select(row => row.IdEquipo).OfType<int>().Distinct().ToList());
-        return Result<List<MantenimientoDto>>.Success(rows.ConvertAll(row => row.ToDto(equipos)));
+        return rows.ConvertAll(row => row.ToDto(equipos));
     }
 
-    public override async Task<Result<MantenimientoDto>> Get(int id)
-    {
-        var dto = await (
+    public override Task<MantenimientoDto?> Get(int id) =>
+        (
             from mantenimiento in DbContext.Mantenimientos.AsNoTracking()
             where mantenimiento.Id == id
             join empresa in DbContext.EmpresasMantenimiento.AsNoTracking()
@@ -67,9 +65,6 @@ public class MantenimientoRepository : Repository<MantenimientoEntity, Mantenimi
             }
         ).FirstOrDefaultAsync();
 
-        return dto == null ? Result<MantenimientoDto>.NotFound() : Result<MantenimientoDto>.Success(dto);
-    }
-
     public Task<bool> HayMantenimientoEnRango(
         IReadOnlyCollection<int> equipoIds,
         DateTime start,
@@ -78,7 +73,7 @@ public class MantenimientoRepository : Repository<MantenimientoEntity, Mantenimi
     ) =>
         DbContext
             .DetallesMantenimientos.Join(
-                DbContext.Mantenimientos,
+                DbContext.Mantenimientos.Where(PeriodoMantenimiento.Solapa(start, end)),
                 detail => detail.IdMantenimiento,
                 maintenance => maintenance.Id,
                 (detail, maintenance) => new { Detail = detail, Maintenance = maintenance }
@@ -86,8 +81,6 @@ public class MantenimientoRepository : Repository<MantenimientoEntity, Mantenimi
             .AnyAsync(item =>
                 equipoIds.Contains(item.Detail.IdEquipo)
                 && item.Maintenance.Id != excludedMaintenanceId
-                && item.Maintenance.FechaMantenimiento < end
-                && item.Maintenance.FechaFinalMantenimiento > start
             );
 
     public async Task AddDetalles(IReadOnlyCollection<DetalleMantenimiento> detalles)
@@ -108,13 +101,11 @@ public class MantenimientoRepository : Repository<MantenimientoEntity, Mantenimi
     public Task<List<int>> EquiposEnMantenimiento(DateTime now, CancellationToken cancellationToken) =>
         (
             from detail in DbContext.DetallesMantenimientos.IgnoreQueryFilters()
-            join maintenance in DbContext.Mantenimientos
+            join maintenance in DbContext.Mantenimientos.Where(PeriodoMantenimiento.Incluye(now))
                 on detail.IdMantenimiento equals maintenance.Id
             where
                 !detail.EstadoEliminado
                 && !maintenance.EstadoEliminado
-                && maintenance.FechaMantenimiento <= now
-                && maintenance.FechaFinalMantenimiento > now
             select detail.IdEquipo
         ).Distinct().ToListAsync(cancellationToken);
 

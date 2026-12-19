@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -10,7 +9,7 @@ namespace UCB_Hold.Tests.Helpers;
 
 internal abstract class ServiceTest<TService>
 {
-    private string _dbName = string.Empty;
+    private TestDatabase _database = null!;
 
     protected ApplicationDbContext Db { get; private set; } = null!;
     protected TService Sut { get; private set; } = default!;
@@ -19,19 +18,16 @@ internal abstract class ServiceTest<TService>
     protected abstract TService CreateService(ApplicationDbContext db);
 
     [SetUp]
-    public void SetUp()
+    public async Task SetUp()
     {
-        _dbName = Guid.NewGuid().ToString();
+        _database = await TestDatabase.Create();
         var memCache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
         Cache = new CacheRepository(memCache, NullLogger<CacheRepository>.Instance);
         Db = NewDbContext();
         Sut = CreateService(Db);
     }
 
-    protected ApplicationDbContext NewDbContext()
-        => new(new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(_dbName)
-            .Options);
+    protected ApplicationDbContext NewDbContext() => _database.NewContext();
 
     protected TService NewSut() => CreateService(NewDbContext());
 

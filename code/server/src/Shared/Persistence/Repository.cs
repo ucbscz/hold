@@ -1,5 +1,4 @@
 using System.Linq.Expressions;
-using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
 using UCB_Hold.Server.Shared.Kernel;
 
@@ -18,42 +17,38 @@ public class Repository<TEntity, TDto> : IRepository<TEntity, TDto>
         _mapper = mapper;
     }
 
-    protected TDto MapToDto(TEntity entity) => _mapper.ToDto(entity);
-
     protected IQueryable<TDto> ProjectTo(IQueryable<TEntity> source) => _mapper.ProjectTo(source);
 
-    public virtual async Task<Result<TDto>> Create(TEntity entity)
+    public virtual async Task Add(TEntity entity)
     {
         entity.EstadoEliminado = false;
         DbContext.Add(entity);
         await DbContext.SaveChangesAsync();
-        return Result<TDto>.Created(MapToDto(entity));
     }
 
-    public virtual async Task<Result<TDto>> Update(TEntity entity)
+    public virtual async Task<bool> Update(TEntity entity)
     {
         var existing = await DbContext.Set<TEntity>().FirstOrDefaultAsync(e => e.Id == entity.Id);
 
         if (existing == null)
-            return Result<TDto>.NotFound();
+            return false;
 
         DbContext.Entry(existing).CurrentValues.SetValues(entity);
         existing.EstadoEliminado = false;
         await DbContext.SaveChangesAsync();
-        return Result<TDto>.Success(MapToDto(existing));
+        return true;
     }
 
-    public virtual async Task<Result<object>> Delete(int id)
+    public virtual async Task<bool> Delete(int id)
     {
         var entity = await DbContext.Set<TEntity>().FirstOrDefaultAsync(e => e.Id == id);
 
         if (entity == null)
-            return Result<object>.NotFound();
+            return false;
 
         await SoftDelete(entity);
         await DbContext.SaveChangesAsync();
-
-        return Result<object>.Success(null!);
+        return true;
     }
 
     internal async Task SoftDelete(TEntity entity)
@@ -86,27 +81,17 @@ public class Repository<TEntity, TDto> : IRepository<TEntity, TDto>
 
     protected virtual Task CascadeDelete(TEntity entity) => Task.CompletedTask;
 
-    public virtual async Task<Result<TDto>> Get(int id)
-    {
-        var dto = await _mapper
-            .ProjectTo(DbContext.Set<TEntity>().AsNoTracking().Where(e => e.Id == id))
-            .FirstOrDefaultAsync();
+    public virtual Task<TDto?> Get(int id) =>
+        _mapper.ProjectTo(DbContext.Set<TEntity>().AsNoTracking().Where(e => e.Id == id)).FirstOrDefaultAsync();
 
-        return dto == null ? Result<TDto>.NotFound() : Result<TDto>.Success(dto);
-    }
+    public virtual Task<List<TDto>> GetAll() =>
+        _mapper.ProjectTo(DbContext.Set<TEntity>().AsNoTracking()).ToListAsync();
 
-    public virtual async Task<Result<List<TDto>>> GetAll()
-    {
-        var dtos = await _mapper.ProjectTo(DbContext.Set<TEntity>().AsNoTracking()).ToListAsync();
-        return Result<List<TDto>>.Success(dtos);
-    }
-
-    public async Task<Result<List<TDto>>> GetPage(int page, int pageSize)
+    public Task<List<TDto>> GetPage(int page, int pageSize)
     {
         var (skip, take) = Paginacion.Rango(page, pageSize);
-        var dtos = await _mapper
+        return _mapper
             .ProjectTo(DbContext.Set<TEntity>().AsNoTracking().OrderBy(e => e.Id).Skip(skip).Take(take))
             .ToListAsync();
-        return Result<List<TDto>>.Success(dtos);
     }
 }

@@ -1,5 +1,4 @@
 using System.Globalization;
-using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
 using ComponenteEntity = UCB_Hold.Server.Modules.Inventario.Domain.Componente;
 using UCB_Hold.Server.Modules.Inventario.Application;
@@ -12,39 +11,18 @@ public class ComponenteRepository : Repository<ComponenteEntity, ComponenteDto>
     public ComponenteRepository(ApplicationDbContext dbContext, ComponenteMapper mapper)
         : base(dbContext, mapper) { }
 
-    public override async Task<Result<ComponenteDto>> Create(ComponenteEntity entity)
-    {
-        var result = await base.Create(entity);
-
-        if (!result.IsSuccess)
-            return result;
-
-        return await Get(entity.Id);
-    }
-
-    public override async Task<Result<ComponenteDto>> Update(ComponenteEntity entity)
-    {
-        var result = await base.Update(entity);
-
-        if (!result.IsSuccess)
-            return result;
-
-        return await Get(entity.Id);
-    }
-
-    public override async Task<Result<List<ComponenteDto>>> GetAll()
+    public override async Task<List<ComponenteDto>> GetAll()
     {
         var rows = await QueryRows(DbContext.Componentes.AsNoTracking()).ToListAsync();
-
-        return Result<List<ComponenteDto>>.Success(rows.ConvertAll(ToDto));
+        return rows.ConvertAll(ToDto);
     }
 
-    public override async Task<Result<ComponenteDto>> Get(int id)
+    public override async Task<ComponenteDto?> Get(int id)
     {
         var row = await QueryRows(DbContext.Componentes.AsNoTracking().Where(c => c.Id == id))
             .FirstOrDefaultAsync();
 
-        return row == null ? Result<ComponenteDto>.NotFound() : Result<ComponenteDto>.Success(ToDto(row));
+        return row == null ? null : ToDto(row);
     }
 
     private IQueryable<ComponenteRow> QueryRows(IQueryable<ComponenteEntity> componentes) =>

@@ -64,7 +64,6 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [SetUp]
     public async Task SeedCarrera()
     {
-        Db.Set<CarreraEntity>().Add(new CarreraEntity { Id = 1, Nombre = "Ingeniería" });
         await Db.SaveChangesAsync();
     }
 
@@ -91,9 +90,8 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
             Paginacion.MaxPageSize
         );
 
-        result.IsSuccess.Should().BeTrue();
-        result.Value.Should().HaveCount(Paginacion.MaxPageSize);
-        secondPage.Value.Should().ContainSingle();
+        result.Should().HaveCount(Paginacion.MaxPageSize);
+        secondPage.Should().ContainSingle();
     }
 
     [Test]
@@ -313,7 +311,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
 
         first.IsSuccess.Should().BeTrue();
         replay.IsSuccess.Should().BeFalse();
-        Db.Usuarios.Single(item => item.Carnet == "U001").EmailVerificado.Should().BeTrue();
+        Db.Usuarios.AsNoTracking().Single(item => item.Carnet == "U001").EmailVerificado.Should().BeTrue();
     }
 
     [Test]
@@ -724,7 +722,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
         await Db.SaveChangesAsync();
         var cached = await Consultas.Get("U001");
 
-        first.Value.CarreraNombre.Should().Be("Ingeniería");
+        first.Value.CarreraNombre.Should().Be("Ingeniería Mecatrónica");
         first.Value.ImagenFrenteCarnet.Should().BeNull();
         cached.Value.Nombre.Should().Be("Test");
     }
@@ -747,7 +745,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task Update_AdminChangesCareerByNameAndPassword()
     {
-        Db.Set<CarreraEntity>().Add(new CarreraEntity { Id = 2, Nombre = "Sistemas" });
+        Db.Set<CarreraEntity>().Add(new CarreraEntity { Id = 2, Nombre = "Sistemas", Codigo = "SIS" });
         await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
         var dto = BuildValidUsuario("U001", "u001@ucb.edu.bo", contrasena: "Otra@1234");
         dto.IdCarrera = null;

@@ -9,10 +9,9 @@ public sealed class CodigoAutenticacionRepository(ApplicationDbContext dbContext
 {
     public async Task Create(CodigoAutenticacion code, CancellationToken cancellationToken)
     {
-        await dbContext.DeleteWhere(
-            dbContext.CodigosAutenticacion.Where(item => item.Usado || item.Expira <= DateTime.UtcNow),
-            cancellationToken
-        );
+        await dbContext
+            .CodigosAutenticacion.Where(item => item.Usado || item.Expira <= DateTime.UtcNow)
+            .ExecuteDeleteAsync(cancellationToken);
         dbContext.CodigosAutenticacion.Add(code);
         await dbContext.SaveChangesAsync(cancellationToken);
     }
@@ -21,12 +20,8 @@ public sealed class CodigoAutenticacionRepository(ApplicationDbContext dbContext
         Active(hash).AsNoTracking().FirstOrDefaultAsync(cancellationToken);
 
     public async Task<bool> Consume(string hash, CancellationToken cancellationToken) =>
-        await dbContext.UpdateWhere(
-            Active(hash),
-            update => update.SetProperty(code => code.Usado, true),
-            code => code.Usado = true,
-            cancellationToken
-        ) == 1;
+        await Active(hash).ExecuteUpdateAsync(update => update.SetProperty(code => code.Usado, true), cancellationToken)
+        == 1;
 
     private IQueryable<CodigoAutenticacion> Active(string hash) =>
         dbContext.CodigosAutenticacion.Where(code =>

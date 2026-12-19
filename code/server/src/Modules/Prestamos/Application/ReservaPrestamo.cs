@@ -47,7 +47,6 @@ public sealed class ReservaPrestamo
         string? rechazo = null;
         var conflicto = await _reservas.Atomicamente(
             async () => (rechazo = await Intentar(prestamo, groupIds, contractHtml, cancellationToken)) == null,
-            () => prestamo.Id,
             cancellationToken
         );
 

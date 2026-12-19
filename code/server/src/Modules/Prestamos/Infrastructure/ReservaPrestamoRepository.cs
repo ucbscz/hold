@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using UCB_Hold.Server.Modules.Prestamos.Application;
 using UCB_Hold.Server.Modules.Prestamos.Domain;
@@ -11,7 +10,6 @@ public sealed class ReservaPrestamoRepository(ApplicationDbContext dbContext) : 
 {
     public async Task<ConflictoReserva?> Atomicamente(
         Func<Task<bool>> trabajo,
-        Func<int> prestamoCreado,
         CancellationToken cancellationToken
     )
     {
@@ -20,21 +18,21 @@ public sealed class ReservaPrestamoRepository(ApplicationDbContext dbContext) : 
         try
         {
             if (await trabajo())
-                await Commit(transaction, cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
             else
-                await Rollback(transaction, prestamoCreado(), cancellationToken);
+                await transaction.RollbackAsync(cancellationToken);
 
             return null;
         }
         catch (DbUpdateException)
         {
-            await Rollback(transaction, prestamoCreado(), cancellationToken);
+            await transaction.RollbackAsync(cancellationToken);
             return ConflictoReserva.DisponibilidadCambiada;
         }
         catch (PostgresException exception)
             when (exception.SqlState == PostgresErrorCodes.SerializationFailure)
         {
-            await Rollback(transaction, prestamoCreado(), cancellationToken);
+            await transaction.RollbackAsync(cancellationToken);
             return ConflictoReserva.Serializacion;
         }
     }
@@ -74,37 +72,6 @@ public sealed class ReservaPrestamoRepository(ApplicationDbContext dbContext) : 
         }
 
         prestamo.IdContrato = contract.Id;
-        await dbContext.SaveChangesAsync(cancellationToken);
-    }
-
-    private static async Task Commit(IDbContextTransaction? transaction, CancellationToken cancellationToken)
-    {
-        if (transaction != null)
-            await transaction.CommitAsync(cancellationToken);
-    }
-
-    private async Task Rollback(
-        IDbContextTransaction? transaction,
-        int prestamoId,
-        CancellationToken cancellationToken
-    )
-    {
-        if (transaction != null)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            return;
-        }
-
-        dbContext.DetallesPrestamos.RemoveRange(
-            await dbContext.DetallesPrestamos
-                .Where(detail => detail.IdPrestamo == prestamoId)
-                .ToListAsync(cancellationToken)
-        );
-        var loan = await dbContext.Prestamos.FirstOrDefaultAsync(item => item.Id == prestamoId, cancellationToken);
-
-        if (loan != null)
-            dbContext.Prestamos.Remove(loan);
-
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 }

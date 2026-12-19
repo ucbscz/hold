@@ -13,29 +13,29 @@ namespace UCB_Hold.Server.Shared.Persistence;
 
 public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : DbContext(options)
 {
-    public DbSet<Usuario> Usuarios { get; set; }
-    public DbSet<Carrera> Carreras { get; set; }
-    public DbSet<Categoria> Categorias { get; set; }
-    public DbSet<GrupoEquipo> GruposEquipos { get; set; }
-    public DbSet<Mueble> Muebles { get; set; }
-    public DbSet<Gavetero> Gaveteros { get; set; }
-    public DbSet<Equipo> Equipos { get; set; }
-    public DbSet<Ambiente> Ambientes { get; set; }
-    public DbSet<Procedencia> Procedencias { get; set; }
-    public DbSet<Accesorio> Accesorios { get; set; }
-    public DbSet<Componente> Componentes { get; set; }
-    public DbSet<EmpresaMantenimiento> EmpresasMantenimiento { get; set; }
-    public DbSet<Mantenimiento> Mantenimientos { get; set; }
-    public DbSet<DetalleMantenimiento> DetallesMantenimientos { get; set; }
-    public DbSet<Prestamo> Prestamos { get; set; }
-    public DbSet<DetallePrestamo> DetallesPrestamos { get; set; }
-    public DbSet<Contrato> Contratos { get; set; }
-    public DbSet<AuditLog> AuditLogs { get; set; }
-    public DbSet<Notificacion> Notificaciones { get; set; }
-    public DbSet<ConfiguracionSistema> ConfiguracionesSistema { get; set; }
-    public DbSet<AvisoDisponibilidad> AvisosDisponibilidad { get; set; }
-    public DbSet<ComentarioEquipo> ComentariosEquipos { get; set; }
-    public DbSet<CodigoAutenticacion> CodigosAutenticacion { get; set; }
+    public DbSet<Usuario> Usuarios => Set<Usuario>();
+    public DbSet<Carrera> Carreras => Set<Carrera>();
+    public DbSet<Categoria> Categorias => Set<Categoria>();
+    public DbSet<GrupoEquipo> GruposEquipos => Set<GrupoEquipo>();
+    public DbSet<Mueble> Muebles => Set<Mueble>();
+    public DbSet<Gavetero> Gaveteros => Set<Gavetero>();
+    public DbSet<Equipo> Equipos => Set<Equipo>();
+    public DbSet<Ambiente> Ambientes => Set<Ambiente>();
+    public DbSet<Procedencia> Procedencias => Set<Procedencia>();
+    public DbSet<Accesorio> Accesorios => Set<Accesorio>();
+    public DbSet<Componente> Componentes => Set<Componente>();
+    public DbSet<EmpresaMantenimiento> EmpresasMantenimiento => Set<EmpresaMantenimiento>();
+    public DbSet<Mantenimiento> Mantenimientos => Set<Mantenimiento>();
+    public DbSet<DetalleMantenimiento> DetallesMantenimientos => Set<DetalleMantenimiento>();
+    public DbSet<Prestamo> Prestamos => Set<Prestamo>();
+    public DbSet<DetallePrestamo> DetallesPrestamos => Set<DetallePrestamo>();
+    public DbSet<Contrato> Contratos => Set<Contrato>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<Notificacion> Notificaciones => Set<Notificacion>();
+    public DbSet<ConfiguracionSistema> ConfiguracionesSistema => Set<ConfiguracionSistema>();
+    public DbSet<AvisoDisponibilidad> AvisosDisponibilidad => Set<AvisoDisponibilidad>();
+    public DbSet<ComentarioEquipo> ComentariosEquipos => Set<ComentarioEquipo>();
+    public DbSet<CodigoAutenticacion> CodigosAutenticacion => Set<CodigoAutenticacion>();
 
     public Task<IAsyncDisposable> RunAsSystemAsync(CancellationToken cancellationToken = default) =>
         RowLevelSecurityInterceptor.RunAsSystemAsync(this, cancellationToken);

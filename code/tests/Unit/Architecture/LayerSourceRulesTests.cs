@@ -50,6 +50,16 @@ internal class LayerSourceRulesTests
     }
 
     [Test]
+    public void Infrastructure_ReturnsDataInsteadOfOutcomes() =>
+        Violations(ServerSource.LayerFiles("Infrastructure").Concat(ServerSource.Files(Path.Combine(ServerSource.Root, "Shared", "Persistence"))), new Regex(@"\bArdalis\.Result\b|\bResult(<|\.)"))
+            .Should()
+            .BeEmpty();
+
+    [Test]
+    public void ProductionCode_HasNoTestOnlyDatabaseBranches() =>
+        Violations(ServerSource.Files(ServerSource.Root), new Regex(@"\bIs(Relational|InMemory)\(")).Should().BeEmpty();
+
+    [Test]
     public void SourceFiles_AreShort() =>
         ServerSource.Files(ServerSource.Root)
             .Select(file => (file, lines: File.ReadAllLines(file).Length))

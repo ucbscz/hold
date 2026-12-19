@@ -20,17 +20,17 @@ public sealed class UsuarioCuentaRepository(ApplicationDbContext dbContext) : IU
     }
 
     public async Task<bool> ConfirmEmail(string tokenHash, CancellationToken cancellationToken = default) =>
-        await dbContext.UpdateWhere(
-            dbContext.Usuarios.Where(user =>
+        await dbContext
+            .Usuarios.Where(user =>
                 !user.EmailVerificado
                 && user.TokenVerificacionHash == tokenHash
                 && user.TokenVerificacionExpira > DateTime.UtcNow
-            ),
-            update => update
-                .SetProperty(user => user.EmailVerificado, true)
-                .SetProperty(user => user.TokenVerificacionHash, (string?)null)
-                .SetProperty(user => user.TokenVerificacionExpira, (DateTime?)null),
-            user => user.MarcarCorreoVerificado(),
-            cancellationToken
-        ) == 1;
+            )
+            .ExecuteUpdateAsync(
+                update => update
+                    .SetProperty(user => user.EmailVerificado, true)
+                    .SetProperty(user => user.TokenVerificacionHash, (string?)null)
+                    .SetProperty(user => user.TokenVerificacionExpira, (DateTime?)null),
+                cancellationToken
+            ) == 1;
 }

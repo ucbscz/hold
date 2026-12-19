@@ -1,6 +1,7 @@
 using Ardalis.Result;
 using UCB_Hold.Server.Modules.Prestamos.Application.State;
 using UCB_Hold.Server.Modules.Prestamos.Domain;
+using UCB_Hold.Server.Shared.Kernel;
 
 namespace UCB_Hold.Server.Modules.Prestamos.Application;
 
@@ -35,12 +36,12 @@ public sealed class PrestamoConsultaService
                 cancellationToken
             );
 
-    public Task<Result<PrestamoDto>> GetAuthorized(
+    public async Task<Result<PrestamoDto>> GetAuthorized(
         int id,
         string carnet,
         bool isAdmin,
         CancellationToken cancellationToken = default
-    ) => _queries.GetAuthorized(id, carnet, isAdmin, cancellationToken);
+    ) => (await _queries.GetAuthorized(id, carnet, isAdmin, cancellationToken)).OrNotFound();
 
     public async Task<Result<List<PrestamoDto>>> GetHistory(
         string carnetUsuario,

@@ -3,6 +3,7 @@ using UCB_Hold.Server.Modules.Inventario.Domain;
 using UCB_Hold.Server.Modules.Prestamos.Application;
 using UCB_Hold.Server.Modules.Prestamos.Domain;
 using UCB_Hold.Server.Shared.Persistence;
+using UCB_Hold.Server.Modules.Mantenimientos.Domain;
 
 namespace UCB_Hold.Server.Modules.Prestamos.Infrastructure;
 
@@ -62,17 +63,15 @@ public class CarritoRepository : ICarritoRepository
 
         var mantenimientos = await (
             from detalle in _dbContext.DetallesMantenimientos.AsNoTracking()
-            join mantenimiento in _dbContext.Mantenimientos.AsNoTracking()
+            join mantenimiento in _dbContext.Mantenimientos.AsNoTracking().Where(PeriodoMantenimiento.Solapa(fechaInicio, fechaFin))
                 on detalle.IdMantenimiento equals mantenimiento.Id
             join equipo in _dbContext.Equipos.AsNoTracking() on detalle.IdEquipo equals equipo.Id
             where grupoIds.Contains(equipo.IdGrupoEquipo)
-                && mantenimiento.FechaMantenimiento < fechaFin
-                && mantenimiento.FechaFinalMantenimiento > fechaInicio
             select new EquipoOcupado(
                 equipo.IdGrupoEquipo,
                 equipo.Id,
                 mantenimiento.FechaMantenimiento,
-                mantenimiento.FechaFinalMantenimiento
+                PeriodoMantenimiento.Fin(mantenimiento.FechaFinalMantenimiento)
             )
         ).ToListAsync(cancellationToken);
 

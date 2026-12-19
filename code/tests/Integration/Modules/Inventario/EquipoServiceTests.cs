@@ -20,6 +20,7 @@ internal class EquipoServiceTests : ServiceTest<EquipoService>
     [SetUp]
     public async Task SeedGrupos()
     {
+        Db.Categorias.Add(new Categoria { Id = 1, Nombre = "General" });
         Db.GruposEquipos.AddRange(
             new GrupoEquipo { Id = GrupoId, Nombre = "Grupo A", Modelo = "M1", Marca = "Marca", IdCategoria = 1 },
             new GrupoEquipo { Id = GrupoId2, Nombre = "Grupo B", Modelo = "M2", Marca = "Marca", IdCategoria = 1 }

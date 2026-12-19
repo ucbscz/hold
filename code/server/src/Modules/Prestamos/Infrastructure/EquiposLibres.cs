@@ -52,14 +52,9 @@ internal static class EquiposLibres
     ) =>
         dbContext
             .DetallesMantenimientos.Join(
-                dbContext.Mantenimientos,
+                dbContext.Mantenimientos.Where(PeriodoMantenimiento.Solapa(startDate, endDate)),
                 detail => detail.IdMantenimiento,
                 maintenance => maintenance.Id,
-                (detail, maintenance) => new { Detail = detail, Maintenance = maintenance }
-            )
-            .Where(activeMaintenance =>
-                activeMaintenance.Maintenance.FechaMantenimiento < endDate
-                && activeMaintenance.Maintenance.FechaFinalMantenimiento > startDate
-            )
-            .Select(activeMaintenance => activeMaintenance.Detail);
+                (detail, _) => detail
+            );
 }

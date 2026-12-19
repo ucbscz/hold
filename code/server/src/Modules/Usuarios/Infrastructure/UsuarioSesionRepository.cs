@@ -45,22 +45,18 @@ public sealed class UsuarioSesionRepository(ApplicationDbContext dbContext) : IU
         DateTime expiry,
         CancellationToken cancellationToken = default
     ) =>
-        await dbContext.UpdateWhere(
-            ActiveUsers().Where(user =>
+        await ActiveUsers()
+            .Where(user =>
                 user.Carnet == carnet
                 && user.RefreshToken == currentTokenHash
                 && user.RefreshTokenExpiry >= DateTime.UtcNow
-            ),
-            update => update
-                .SetProperty(user => user.RefreshToken, newTokenHash)
-                .SetProperty(user => user.RefreshTokenExpiry, expiry),
-            user =>
-            {
-                user.RefreshToken = newTokenHash;
-                user.RefreshTokenExpiry = expiry;
-            },
-            cancellationToken
-        ) == 1;
+            )
+            .ExecuteUpdateAsync(
+                update => update
+                    .SetProperty(user => user.RefreshToken, newTokenHash)
+                    .SetProperty(user => user.RefreshTokenExpiry, expiry),
+                cancellationToken
+            ) == 1;
 
     public async Task RevokeRefreshToken(string tokenHash, CancellationToken cancellationToken = default)
     {

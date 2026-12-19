@@ -98,7 +98,8 @@ internal class AuditLogQueryServiceTests : ServiceTest<AuditLogQueryService>
     [Test]
     public async Task GetFiltered_ResolvesEquipmentToOperationalCodeAndName()
     {
-        Db.GruposEquipos.Add(new GrupoEquipo { Id = 4, Nombre = "Osciloscopio", Modelo = "M1", Marca = "Marca" });
+        Db.Categorias.Add(new Categoria { Id = 1, Nombre = "General" });
+        Db.GruposEquipos.Add(new GrupoEquipo { IdCategoria = 1, Id = 4, Nombre = "Osciloscopio", Modelo = "M1", Marca = "Marca" });
         Db.Equipos.Add(new Equipo { Id = 15, IdGrupoEquipo = 4, CodigoImt = 240000015 });
         Db.AuditLogs.Add(BuildEntityLog("Editar", "Equipo", "15"));
         await Db.SaveChangesAsync();
@@ -114,6 +115,7 @@ internal class AuditLogQueryServiceTests : ServiceTest<AuditLogQueryService>
     {
         Db.Usuarios.Add(new Usuario
         {
+            IdCarrera = 1,
             Carnet = "12890061",
             Nombre = "Fernando",
             ApellidoPaterno = "Terrazas",

@@ -91,13 +91,12 @@ public class MantenimientoService
         return await _equipos.HayConflicto(dto, id) ? Result<MantenimientoDto>.Error(HorarioOcupado) : null;
     }
 
-    private async Task<Result<MantenimientoDto>> RecordUpdate(int id, Result<MantenimientoDto> previous)
+    private async Task<Result<MantenimientoDto>> RecordUpdate(int id, MantenimientoDto? previous)
     {
         var updated = await Repository.Get(id);
-        var before = previous.IsSuccess && updated.IsSuccess ? previous.Value : null;
 
-        await _audit.Updated(Entidad, id.ToString(CultureInfo.InvariantCulture), before, updated.Value);
-        return updated;
+        await _audit.Updated(Entidad, id.ToString(CultureInfo.InvariantCulture), updated == null ? null : previous, updated);
+        return updated.OrNotFound();
     }
 
     private async Task ResolveEmpresa(MantenimientoDto dto)

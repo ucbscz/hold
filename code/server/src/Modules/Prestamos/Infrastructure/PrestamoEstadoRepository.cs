@@ -72,12 +72,6 @@ public sealed class PrestamoEstadoRepository : IPrestamoEstadoRepository
         if (ids.Count == 0)
             return;
 
-        if (!_dbContext.Database.IsRelational())
-        {
-            await UpdateTrackedLoans(ids, loan => loan.RecordatorioEnviado = true, cancellationToken);
-            return;
-        }
-
         await _dbContext
             .Prestamos.Where(loan => ids.Contains(loan.Id))
             .ExecuteUpdateAsync(
@@ -95,29 +89,12 @@ public sealed class PrestamoEstadoRepository : IPrestamoEstadoRepository
         if (ids.Count == 0)
             return;
 
-        if (!_dbContext.Database.IsRelational())
-        {
-            await UpdateTrackedLoans(ids, loan => loan.EstadoPrestamo = estado, cancellationToken);
-            return;
-        }
-
         await _dbContext
             .Prestamos.Where(loan => ids.Contains(loan.Id))
             .ExecuteUpdateAsync(
                 update => update.SetProperty(loan => loan.EstadoPrestamo, estado),
                 cancellationToken
             );
-    }
-
-    private async Task UpdateTrackedLoans(
-        IReadOnlyCollection<int> ids,
-        Action<PrestamoEntity> change,
-        CancellationToken cancellationToken
-    )
-    {
-        var loans = await _dbContext.Prestamos.Where(loan => ids.Contains(loan.Id)).ToListAsync(cancellationToken);
-        loans.ForEach(change);
-        await _dbContext.SaveChangesAsync(cancellationToken);
     }
 
     private Task<List<PrestamoDto>> GetBatch(

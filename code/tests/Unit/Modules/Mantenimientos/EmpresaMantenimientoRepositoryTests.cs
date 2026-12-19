@@ -5,6 +5,7 @@ using UCB_Hold.Server.Modules.Mantenimientos.Domain;
 using UCB_Hold.Server.Modules.Mantenimientos.Infrastructure;
 using UCB_Hold.Server.Shared.Persistence;
 using UCB_Hold.Server.Modules.Inventario.Infrastructure;
+using UCB_Hold.Tests.Helpers;
 
 namespace UCB_Hold.Tests.Unit.Modules.Mantenimientos;
 
@@ -16,13 +17,9 @@ public class EmpresaMantenimientoRepositoryTests
     private EmpresaMantenimientoMapper _mapper = null!;
 
     [SetUp]
-    public void SetUp()
+    public async Task SetUp()
     {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .Options;
-
-        _dbContext = new ApplicationDbContext(options);
+        _dbContext = (await TestDatabase.Create()).NewContext();
         _mapper = new EmpresaMantenimientoMapper();
         var mantenimientoMapper = new MantenimientoMapper();
         var mantenimientoRepository = new MantenimientoRepository(_dbContext, mantenimientoMapper, new EquipoConsultas(_dbContext));
@@ -38,45 +35,45 @@ public class EmpresaMantenimientoRepositoryTests
     [Test]
     public async Task Get_ExistingId_ReturnsDto()
     {
-        var entity = new EmpresaMantenimiento { Id = 1, EstadoEliminado = false };
+        var entity = new EmpresaMantenimiento { Id = 1, Nombre = "Empresa 1", EstadoEliminado = false };
         _dbContext.EmpresasMantenimiento.Add(entity);
         await _dbContext.SaveChangesAsync();
 
         var result = await _repository.Get(1);
 
-        result.IsSuccess.Should().BeTrue();
+        result.Should().NotBeNull();
     }
 
     [Test]
     public async Task GetAll_ReturnsList()
     {
-        _dbContext.EmpresasMantenimiento.Add(new EmpresaMantenimiento { Id = 1, EstadoEliminado = false });
-        _dbContext.EmpresasMantenimiento.Add(new EmpresaMantenimiento { Id = 2, EstadoEliminado = false });
+        _dbContext.EmpresasMantenimiento.Add(new EmpresaMantenimiento { Id = 1, Nombre = "Empresa 1", EstadoEliminado = false });
+        _dbContext.EmpresasMantenimiento.Add(new EmpresaMantenimiento { Id = 2, Nombre = "Empresa 2", EstadoEliminado = false });
         await _dbContext.SaveChangesAsync();
 
         var result = await _repository.GetAll();
 
-        result.IsSuccess.Should().BeTrue();
-        result.Value.Should().HaveCount(2);
+        result.Should().HaveCount(2);
     }
 
     [Test]
     public async Task Create_ValidEntity_ReturnsCreated()
     {
-        var entity = new EmpresaMantenimiento { Id = 1, EstadoEliminado = false };
-        var result = await _repository.Create(entity);
+        var entity = new EmpresaMantenimiento { Id = 1, Nombre = "Empresa 1", EstadoEliminado = false };
+        await _repository.Add(entity);
+        var result = await _repository.Get(entity.Id);
 
-        result.IsSuccess.Should().BeTrue();
+        result.Should().NotBeNull();
     }
 
     [Test]
     public async Task Delete_ExistingId_ReturnsSuccess()
     {
-        var entity = new EmpresaMantenimiento { Id = 1, EstadoEliminado = false };
+        var entity = new EmpresaMantenimiento { Id = 1, Nombre = "Empresa 1", EstadoEliminado = false };
         _dbContext.EmpresasMantenimiento.Add(entity);
         await _dbContext.SaveChangesAsync();
 
         var result = await _repository.Delete(1);
-        result.IsSuccess.Should().BeTrue();
+        result.Should().BeTrue();
     }
 }

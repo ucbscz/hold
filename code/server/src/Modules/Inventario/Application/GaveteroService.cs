@@ -53,7 +53,7 @@ public class GaveteroService : Service<GaveteroEntity, IGaveteroRepository, Gave
         if (result.IsSuccess)
         {
             await RecalcMuebles(entity.IdMueble, previousMuebleId);
-            await _audit.Updated(Entidad, id.ToString(CultureInfo.InvariantCulture), previous.IsSuccess ? previous.Value : null, result.Value);
+            await _audit.Updated(Entidad, id.ToString(CultureInfo.InvariantCulture), previous, result.Value);
         }
 
         return result;

@@ -62,20 +62,18 @@ public class UsuarioService(
     {
         var previous = await repository.GetTrackedByCarnet(carnet, cancellationToken);
         var previousDto = previous == null ? null : mapper.ToDto(previous);
-        var deleteResult = await repository.Delete(carnet, cancellationToken);
+        if (!await repository.Delete(carnet, cancellationToken))
+            return Result<object>.NotFound();
 
-        if (deleteResult.IsSuccess)
-        {
-            _ = await cacheRepository.Remove(CacheKeys.Usuario(carnet), CancellationToken.None);
-            await audit.Log(
-                AuditAccion.Eliminar,
-                typeof(UsuarioEntity).Name,
-                carnet,
-                AuditChangeDetail.BuildDeleted(previousDto)
-            );
-        }
+        _ = await cacheRepository.Remove(CacheKeys.Usuario(carnet), CancellationToken.None);
+        await audit.Log(
+            AuditAccion.Eliminar,
+            typeof(UsuarioEntity).Name,
+            carnet,
+            AuditChangeDetail.BuildDeleted(previousDto)
+        );
 
-        return deleteResult;
+        return Result<object>.Success(null!);
     }
 
     private async Task<Result<UsuarioDto>?> Reject(

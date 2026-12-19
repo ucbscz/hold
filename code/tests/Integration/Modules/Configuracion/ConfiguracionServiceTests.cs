@@ -32,17 +32,14 @@ internal class ConfiguracionServiceTests
     private ConfiguracionService _service = null!;
 
     [SetUp]
-    public void SetUp()
+    public async Task SetUp()
     {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
-        _db = new ApplicationDbContext(options);
+        _db = (await TestDatabase.Create()).NewContext();
         _db.Usuarios.AddRange(
-            new Usuario { Carnet = "1111111", Nombre = "Ana", ApellidoPaterno = "Perez", Rol = TipoUsuario.Administrador },
-            new Usuario { Carnet = "2222222", Nombre = "Luis", ApellidoPaterno = "Lopez", Rol = TipoUsuario.Docente },
-            new Usuario { Carnet = "3333333", Nombre = "Bloqueado", Bloqueado = true },
-            new Usuario { Carnet = "4444444", Nombre = "Eliminado", EstadoEliminado = true }
+            new Usuario { IdCarrera = 1, Carnet = "1111111", Email = "1111111@ucb.edu.bo", Nombre = "Ana", ApellidoPaterno = "Perez", Rol = TipoUsuario.Administrador },
+            new Usuario { IdCarrera = 1, Carnet = "2222222", Email = "2222222@ucb.edu.bo", Nombre = "Luis", ApellidoPaterno = "Lopez", Rol = TipoUsuario.Docente },
+            new Usuario { IdCarrera = 1, Carnet = "3333333", Email = "3333333@ucb.edu.bo", Nombre = "Bloqueado", Bloqueado = true },
+            new Usuario { IdCarrera = 1, Carnet = "4444444", Email = "4444444@ucb.edu.bo", Nombre = "Eliminado", EstadoEliminado = true }
         );
         _db.SaveChanges();
 
@@ -129,7 +126,7 @@ internal class ConfiguracionServiceTests
     public async Task Search_IsLimitedAndMatchesMultipleNameParts()
     {
         for (var i = 0; i < 40; i++)
-            _db.Usuarios.Add(new Usuario { Carnet = $"user{i}", Nombre = "Ana", ApellidoPaterno = "Perez" });
+            _db.Usuarios.Add(new Usuario { IdCarrera = 1, Carnet = $"user{i}", Email = $"user{i}@ucb.edu.bo", Nombre = "Ana", ApellidoPaterno = "Perez" });
         await _db.SaveChangesAsync();
         var users = (await _service.BuscarResponsables("PEREZ ana", CancellationToken.None)).Value;
         users.Should().HaveCount(30);

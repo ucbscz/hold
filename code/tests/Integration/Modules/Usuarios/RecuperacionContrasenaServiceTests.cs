@@ -28,6 +28,7 @@ internal class RecuperacionContrasenaServiceTests : ServiceTest<RecuperacionCont
     {
         Db.Usuarios.Add(new Usuario
         {
+            IdCarrera = 1,
             Carnet = "U001",
             Email = "u001@ucb.edu.bo",
             Contrasena = "old-hash",

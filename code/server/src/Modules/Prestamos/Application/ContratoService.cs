@@ -94,14 +94,13 @@ public class ContratoService : Service<ContratoEntity, IContratoRepository, Cont
         if (loan.IdContrato.HasValue)
             return Result<ContratoDto>.Error("Contrato ya existe para este préstamo");
 
-        var result = await Repository.Create(new ContratoEntity { ContratoHtml = _sensitiveData.Protect(html) });
+        var contrato = new ContratoEntity { ContratoHtml = _sensitiveData.Protect(html) };
+        await Repository.Add(contrato);
+        await Vincular(loan, contrato.Id, cancellationToken);
 
-        if (!result.IsSuccess)
-            return Result<ContratoDto>.Error(result.Errors.FirstOrDefault() ?? "Error al crear contrato");
-
-        await Vincular(loan, result.Value.Id, cancellationToken);
-        result.Value.ContratoHtml = html;
-        return result;
+        var dto = MapToDto(contrato);
+        dto.ContratoHtml = html;
+        return Result<ContratoDto>.Created(dto);
     }
 
     private async Task Vincular(Prestamo loan, int? contractId, CancellationToken cancellationToken)
