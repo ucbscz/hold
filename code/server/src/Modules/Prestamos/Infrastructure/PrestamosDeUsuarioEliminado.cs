@@ -16,12 +16,9 @@ public sealed class PrestamosDeUsuarioEliminado(ApplicationDbContext db) : IUsua
             .ToListAsync();
 
         foreach (var loan in loans)
-        {
-            loan.EstadoPrestamo = EstadoPrestamo.Cancelado;
-            loan.EstadoEliminado = true;
-        }
+            loan.DarDeBaja();
 
         foreach (var detail in details)
-            detail.EstadoEliminado = true;
+            detail.Eliminar();
     }
 }

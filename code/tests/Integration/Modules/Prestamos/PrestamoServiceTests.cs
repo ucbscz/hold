@@ -980,8 +980,7 @@ internal class PrestamoServiceTests : ServiceTest<PrestamoService>
     private async Task<int> SeedOverdueLoan(string blockReason)
     {
         var user = await Db.Usuarios.SingleAsync(u => u.Carnet == Carnet);
-        user.Bloqueado = true;
-        user.MotivoBloqueo = blockReason;
+        user.CambiarBloqueo(true, blockReason);
 
         var loan = new Prestamo
         {

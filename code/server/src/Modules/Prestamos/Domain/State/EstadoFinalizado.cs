@@ -1,6 +1,6 @@
 using UCB_Hold.Server.Modules.Prestamos.Domain;
 
-namespace UCB_Hold.Server.Modules.Prestamos.Application.State;
+namespace UCB_Hold.Server.Modules.Prestamos.Domain.State;
 
 public sealed class EstadoFinalizado : EstadoPrestamoBase
 {

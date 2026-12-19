@@ -1,5 +1,5 @@
 using FluentAssertions;
-using UCB_Hold.Server.Modules.Prestamos.Application.State;
+using UCB_Hold.Server.Modules.Prestamos.Domain.State;
 using UCB_Hold.Server.Modules.Prestamos.Domain;
 namespace UCB_Hold.Tests.Unit.Modules.Prestamos;
 

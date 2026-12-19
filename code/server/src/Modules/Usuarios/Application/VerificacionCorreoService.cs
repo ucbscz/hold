@@ -18,8 +18,7 @@ public sealed class VerificacionCorreoService(
     public async Task<bool> Issue(UsuarioEntity user, CancellationToken cancellationToken)
     {
         var token = AuthTokenGenerator.Create();
-        user.TokenVerificacionHash = AuthTokenGenerator.Hash(token);
-        user.TokenVerificacionExpira = DateTime.UtcNow.Add(TokenLifetime);
+        user.EmitirVerificacion(AuthTokenGenerator.Hash(token), DateTime.UtcNow.Add(TokenLifetime));
         await cuentas.Save(user, cancellationToken);
         var url = $"{_frontendUrl}/verificar?token={Uri.EscapeDataString(token)}";
         return await emailDelivery.SendVerification(user.Email, url, TokenLifetime, cancellationToken);

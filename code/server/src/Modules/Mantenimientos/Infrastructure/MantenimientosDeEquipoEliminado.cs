@@ -13,6 +13,6 @@ public sealed class MantenimientosDeEquipoEliminado(ApplicationDbContext db) : I
             .ToListAsync();
 
         foreach (var detail in details)
-            detail.EstadoEliminado = true;
+            detail.Eliminar();
     }
 }

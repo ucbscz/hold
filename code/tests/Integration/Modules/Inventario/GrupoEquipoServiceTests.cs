@@ -85,6 +85,26 @@ internal class GrupoEquipoServiceTests : ServiceTest<IServiceProvider>
     }
 
     [Test]
+    public async Task CreateAndUpdate_DoNotOverwriteStockDerivedFromEquipment()
+    {
+        var dto = Grupo("Osciloscopio");
+        dto.Cantidad = 50;
+        dto.CostoPromedio = 900m;
+        var created = await Service.Create(dto);
+        var grupo = Db.GruposEquipos.Single();
+        grupo.Cantidad.Should().Be(0);
+        grupo.ActualizarExistencias(2, 300);
+        await Db.SaveChangesAsync();
+
+        await Service.Update(created.Value.Id!.Value, dto);
+
+        Db.ChangeTracker.Clear();
+        var stored = Db.GruposEquipos.Single();
+        stored.Cantidad.Should().Be(2);
+        stored.CostoPromedio.Should().Be(150m);
+    }
+
+    [Test]
     public async Task Delete_RemovesFromIndex()
     {
         var created = await Service.Create(Grupo("Osciloscopio"));

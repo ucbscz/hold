@@ -1,5 +1,5 @@
 using Ardalis.Result;
-using UCB_Hold.Server.Modules.Prestamos.Application.State;
+using UCB_Hold.Server.Modules.Prestamos.Domain.State;
 using UCB_Hold.Server.Modules.Prestamos.Domain;
 using UCB_Hold.Server.Shared.Kernel;
 
@@ -89,7 +89,7 @@ public sealed class CambioEstadoPrestamoService
         if (PrestamoState.Parse(newStatus) is not { } state)
             return Result<PrestamoDto>.Error($"Estado '{newStatus}' no reconocido");
 
-        if (TransicionPrestamo.Rechazo(loan, state, newStatus, observacion) is { } rechazo)
+        if (loan.RechazoDeTransicion(state, observacion, DateTime.UtcNow) is { } rechazo)
             return Result<PrestamoDto>.Error(rechazo);
 
         var actor = await Actor(actorCarnet, cancellationToken);

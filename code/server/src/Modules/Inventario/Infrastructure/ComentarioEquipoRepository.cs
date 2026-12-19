@@ -56,7 +56,7 @@ public class ComentarioEquipoRepository : IComentarioEquipoRepository
             .ToListAsync();
 
         foreach (var comentario in comentarios)
-            comentario.EstadoEliminado = true;
+            comentario.Eliminar();
 
         await _db.SaveChangesAsync();
     }

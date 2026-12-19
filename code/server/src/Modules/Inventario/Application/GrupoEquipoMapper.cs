@@ -15,6 +15,8 @@ public partial class GrupoEquipoMapper : IMapper<GrupoEquipoEntity, GrupoEquipoD
     [MapperIgnoreSource(nameof(GrupoEquipoDto.NombreCategoria))]
     [MapperIgnoreTarget("Carrera")]
     [MapperIgnoreSource(nameof(GrupoEquipoDto.CodigoCarrera))]
+    [MapperIgnoreTarget(nameof(GrupoEquipoEntity.Cantidad))]
+    [MapperIgnoreTarget(nameof(GrupoEquipoEntity.CostoPromedio))]
     public partial GrupoEquipoEntity ToEntity(GrupoEquipoDto dto);
 
     public partial IQueryable<GrupoEquipoDto> ProjectTo(IQueryable<GrupoEquipoEntity> source);

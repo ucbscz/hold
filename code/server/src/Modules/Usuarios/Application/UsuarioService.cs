@@ -96,8 +96,6 @@ public class UsuarioService(
         if (isLabAdmin && (ManagementRoles.Includes(existing.Rol) || ManagementRoles.Includes(dto.Rol)))
             return Result<UsuarioDto>.Forbidden();
 
-        dto.Bloqueado = existing.Bloqueado;
-        dto.MotivoBloqueo = existing.MotivoBloqueo;
         return await unicidad.ConflictoDeTelefono(dto.Telefono, existing.Carnet, cancellationToken);
     }
 

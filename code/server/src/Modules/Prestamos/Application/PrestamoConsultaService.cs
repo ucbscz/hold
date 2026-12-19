@@ -1,5 +1,5 @@
 using Ardalis.Result;
-using UCB_Hold.Server.Modules.Prestamos.Application.State;
+using UCB_Hold.Server.Modules.Prestamos.Domain.State;
 using UCB_Hold.Server.Modules.Prestamos.Domain;
 using UCB_Hold.Server.Shared.Kernel;
 

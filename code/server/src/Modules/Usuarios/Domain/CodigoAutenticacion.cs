@@ -10,5 +10,5 @@ public sealed class CodigoAutenticacion
     public string ApellidoPaterno { get; set; } = string.Empty;
     public string ApellidoMaterno { get; set; } = string.Empty;
     public DateTime Expira { get; set; }
-    public bool Usado { get; set; }
+    public bool Usado { get; init; }
 }

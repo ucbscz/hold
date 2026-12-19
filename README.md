@@ -104,7 +104,7 @@ code/server/src/
 |   |-- Notificaciones/ User notifications
 |   |-- Prestamos/      Loans, cart, contracts and availability alerts
 |   `-- Usuarios/       Users, careers, authentication and email verification
-|       |-- Domain/          Entities and enums
+|       |-- Domain/          Entities, enums and the rules that change their state
 |       |-- Application/     Use cases, business rules, DTOs, mappers, validators and repository ports
 |       |-- Infrastructure/  Port implementations: EF Core repositories and configuration, jobs and external adapters
 |       `-- Api/             Controllers and HTTP security
@@ -113,7 +113,7 @@ code/server/src/
 
 Modules form an acyclic graph and depend only on modules below them: `Auditoria`, `Notificaciones`, `Usuarios`, `Configuracion`, `Inventario`, `Mantenimientos`, `Prestamos`. When a lower module needs data or reactions from a higher one, it declares an interface in its `Application` layer and the higher module implements it, as with audit entity names, administrator recipients, cascades on user or equipment deletion, equipment loan history and loan occupancy for maintenance.
 
-Business rules live in `Domain` and `Application`. `Application` owns the repository interfaces it needs and never references EF Core or `Infrastructure`; repositories only load and save, and return data (DTOs, `null` or `bool`), never `Result` outcomes. `Api` depends only on `Application`. Modules reach each other through `Application` interfaces, never through another module's `Infrastructure`.
+Business rules live in `Domain` and `Application`. Entities guard their own state: a loan's status and its approval, delivery, rejection and return data, a user's credentials, session and block, an equipment group's stock, soft deletion and other state flags are init-only and change only through entity methods such as `Prestamo.Transicionar`, `Usuario.CambiarBloqueo` or `GrupoEquipo.ActualizarExistencias`, so the compiler rejects any other write. The generic repository update copies only the editable fields of an entity. `Application` owns the repository interfaces it needs and never references EF Core or `Infrastructure`; repositories only load and save, and return data (DTOs, `null` or `bool`), never `Result` outcomes. `Api` depends only on `Application`. Modules reach each other through `Application` interfaces, never through another module's `Infrastructure`.
 
 API DTOs do not expose domain entities, credentials, protected identity documents, or stored signatures. Automated boundary tests keep every `Domain` namespace independent from outer layers, enforce the module order and the layer rules above, keep every source file at 150 lines or less, keep sensitive mapper defaults closed and forbid database-provider branches in production code, because tests run on the real PostgreSQL schema. The build rejects any method with cyclomatic complexity above 9 (CA1502).
 

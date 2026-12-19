@@ -100,7 +100,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
         var user = BuildValidUsuario("U001", "deleted@ucb.edu.bo");
         user.Contrasena = BCryptLib.HashPassword("Test@1234");
         var entity = new UsuarioMapper().ToEntity(user);
-        entity.EstadoEliminado = true;
+        entity.Eliminar();
         Db.Usuarios.Add(entity);
         await Db.SaveChangesAsync();
 
@@ -150,9 +150,8 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     {
         var deletedDto = BuildValidUsuario("U001", "anterior@ucb.edu.bo");
         var deleted = new UsuarioMapper().ToEntity(deletedDto);
-        deleted.EstadoEliminado = true;
-        deleted.Bloqueado = true;
-        deleted.MotivoBloqueo = "Cuenta anterior";
+        deleted.Eliminar();
+        deleted.CambiarBloqueo(true, "Cuenta anterior");
         Db.Usuarios.Add(deleted);
         await Db.SaveChangesAsync();
 
@@ -172,7 +171,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     public async Task Create_DeletedCarnetWithWhitespace_ReactivatesTheAccount()
     {
         var deleted = new UsuarioMapper().ToEntity(BuildValidUsuario("U001", "anterior@ucb.edu.bo"));
-        deleted.EstadoEliminado = true;
+        deleted.Eliminar();
         Db.Usuarios.Add(deleted);
         await Db.SaveChangesAsync();
 
@@ -301,8 +300,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     {
         await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
         var user = Db.Usuarios.Single(item => item.Carnet == "U001");
-        user.TokenVerificacionHash = AuthTokenGenerator.Hash("valid-token");
-        user.TokenVerificacionExpira = DateTime.UtcNow.AddHours(1);
+        user.EmitirVerificacion(AuthTokenGenerator.Hash("valid-token"), DateTime.UtcNow.AddHours(1));
         await Db.SaveChangesAsync();
         var verification = UsuariosTestHost.Build(Db).GetRequiredService<VerificacionCorreoService>();
 
@@ -346,8 +344,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
         await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
 
         var usuario = Db.Usuarios.Single(u => u.Carnet == "U001");
-        usuario.RefreshToken = JwtService.HashRefreshToken("expired-token");
-        usuario.RefreshTokenExpiry = DateTime.UtcNow.AddDays(-1);
+        usuario.RenovarSesion(JwtService.HashRefreshToken("expired-token"), DateTime.UtcNow.AddDays(-1));
         await Db.SaveChangesAsync();
 
         var result = await Sesiones.Refresh("expired-token");
@@ -688,7 +685,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     private async Task VerifyEmail(string carnet)
     {
         var user = Db.Usuarios.Single(item => item.Carnet == carnet);
-        user.EmailVerificado = true;
+        user.MarcarCorreoVerificado();
         await Db.SaveChangesAsync();
         Db.ChangeTracker.Clear();
     }

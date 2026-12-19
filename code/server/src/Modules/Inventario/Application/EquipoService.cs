@@ -127,7 +127,6 @@ public class EquipoService : Service<EquipoEntity, IEquipoRepository, EquipoDto>
         entity.Id = existing.Id;
         entity.CodigoImt = existing.CodigoImt;
         entity.FechaIngresoEquipo = existing.FechaIngresoEquipo;
-        entity.EstadoEliminado = existing.EstadoEliminado;
         entity.CodigoUcb = NormalizeCodigoUcb(entity.CodigoUcb);
         return entity;
     }

@@ -8,6 +8,6 @@ public class AvisoDisponibilidad : Entity
     public int IdGrupoEquipo { get; set; }
     public DateTime Fecha { get; set; }
     public int Cantidad { get; set; } = 1;
-    public bool Notificado { get; set; }
+    public bool Notificado { get; init; }
     public DateTime FechaCreacion { get; set; } = DateTime.UtcNow;
 }

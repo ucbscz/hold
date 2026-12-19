@@ -20,7 +20,7 @@ public sealed class RegistroTransicion(
     )
     {
         var previous = Snapshot.Of(loan);
-        TransicionPrestamo.Aplicar(loan, state, actor, observacion);
+        loan.Transicionar(state, actor, observacion, DateTime.UtcNow);
         await repository.UpdateTracked(loan, cancellationToken);
 
         var retorno = state == EstadoPrestamo.Finalizado

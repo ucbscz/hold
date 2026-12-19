@@ -55,11 +55,7 @@ public class EquipoRepository : Repository<EquipoEntity, EquipoDto>, IEquipoRepo
             })
             .FirstOrDefaultAsync();
 
-        group.Cantidad = stats?.Cantidad ?? 0;
-        group.CostoPromedio =
-            stats == null || stats.Cantidad == 0
-                ? 0
-                : (decimal)(stats.CostoTotal / stats.Cantidad);
+        group.ActualizarExistencias(stats?.Cantidad ?? 0, stats?.CostoTotal ?? 0);
 
         await DbContext.SaveChangesAsync();
     }

@@ -35,6 +35,6 @@ public sealed class UsuarioEdicion(
             existing.IdCarrera = dto.IdCarrera!.Value;
 
         if (!string.IsNullOrWhiteSpace(dto.Contrasena))
-            existing.Contrasena = PasswordHashing.Hash(dto.Contrasena);
+            existing.CambiarContrasena(PasswordHashing.Hash(dto.Contrasena));
     }
 }

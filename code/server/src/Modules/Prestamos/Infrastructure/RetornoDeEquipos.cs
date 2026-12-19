@@ -49,8 +49,7 @@ internal sealed class RetornoDeEquipos(ApplicationDbContext dbContext)
     {
         equipment.EstadoEquipo = state;
 
-        if (detail != null)
-            detail.EstadoEquipoRetorno = state;
+        detail?.RegistrarRetorno(state);
 
         return new EquipoRetornado(equipment.CodigoImt, groups.GetValueOrDefault(equipment.IdGrupoEquipo), state);
     }

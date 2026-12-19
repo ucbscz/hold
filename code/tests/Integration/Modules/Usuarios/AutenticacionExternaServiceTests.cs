@@ -112,7 +112,7 @@ internal class AutenticacionExternaServiceTests : ServiceTest<AutenticacionExter
         await SeedUser(identidadExternaId: null);
         var code = await Sut.Begin(Principal("google-1", "u001@ucb.edu.bo"), default);
         Db.ChangeTracker.Clear();
-        Db.Usuarios.Single(user => user.Carnet == "U001").IdentidadExternaId = "google-2";
+        Db.Usuarios.Single(user => user.Carnet == "U001").VincularIdentidadExterna("google-2");
         await Db.SaveChangesAsync();
 
         var result = await Sut.Exchange(code.Value, default);

@@ -106,8 +106,7 @@ public sealed class PrestamoDisponibilidadRepository : IDisponibilidadEquipos
         if (details.Count == 0 || !await AssignCandidates(loan, details, cancellationToken))
             return false;
 
-        loan.EstadoPrestamo = EstadoPrestamo.Aprobado;
-        loan.AutorizadoPor = actor;
+        loan.Transicionar(EstadoPrestamo.Aprobado, actor, null, DateTime.UtcNow);
         await _dbContext.SaveChangesAsync(cancellationToken);
         return true;
     }

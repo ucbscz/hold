@@ -21,7 +21,7 @@ public class Repository<TEntity, TDto> : IRepository<TEntity, TDto>
 
     public virtual async Task Add(TEntity entity)
     {
-        entity.EstadoEliminado = false;
+        entity.Restaurar();
         DbContext.Add(entity);
         await DbContext.SaveChangesAsync();
     }
@@ -33,8 +33,8 @@ public class Repository<TEntity, TDto> : IRepository<TEntity, TDto>
         if (existing == null)
             return false;
 
-        DbContext.Entry(existing).CurrentValues.SetValues(entity);
-        existing.EstadoEliminado = false;
+        CamposEditables.Copiar(DbContext.Entry(existing), entity);
+        existing.Restaurar();
         await DbContext.SaveChangesAsync();
         return true;
     }
@@ -53,7 +53,7 @@ public class Repository<TEntity, TDto> : IRepository<TEntity, TDto>
 
     internal async Task SoftDelete(TEntity entity)
     {
-        entity.EstadoEliminado = true;
+        entity.Eliminar();
         await CascadeDelete(entity);
     }
 
@@ -76,7 +76,7 @@ public class Repository<TEntity, TDto> : IRepository<TEntity, TDto>
         var children = await DbContext.Set<TChild>().Where(dependents).ToListAsync();
 
         foreach (var child in children)
-            child.EstadoEliminado = true;
+            child.Eliminar();
     }
 
     protected virtual Task CascadeDelete(TEntity entity) => Task.CompletedTask;

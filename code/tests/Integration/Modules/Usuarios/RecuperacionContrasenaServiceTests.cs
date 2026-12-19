@@ -111,7 +111,7 @@ internal class RecuperacionContrasenaServiceTests : ServiceTest<RecuperacionCont
     {
         await Sut.Request("u001@ucb.edu.bo", default);
         var code = Regex.Match(_email.Message!.Body, "[0-9]{6}").Value;
-        Db.Usuarios.Single().EstadoEliminado = true;
+        Db.Usuarios.Single().Eliminar();
         await Db.SaveChangesAsync();
 
         var result = await Sut.Reset("u001@ucb.edu.bo", code, NewPassword, default);

@@ -1,6 +1,6 @@
 using Riok.Mapperly.Abstractions;
 using PrestamoEntity = UCB_Hold.Server.Modules.Prestamos.Domain.Prestamo;
-using UCB_Hold.Server.Modules.Prestamos.Application.State;
+using UCB_Hold.Server.Modules.Prestamos.Domain.State;
 using UCB_Hold.Server.Modules.Prestamos.Domain;
 using UCB_Hold.Server.Shared.Kernel;
 
@@ -41,6 +41,15 @@ public partial class PrestamoMapper : IMapper<PrestamoEntity, PrestamoDto>
     [MapperIgnoreSource(nameof(PrestamoDto.UbicacionMueble))]
     [MapperIgnoreSource(nameof(PrestamoDto.EstadoEquipo))]
     [MapperIgnoreSource(nameof(PrestamoDto.EquiposRetorno))]
+    [MapperIgnoreTarget(nameof(PrestamoEntity.FechaSolicitud))]
+    [MapperIgnoreTarget(nameof(PrestamoEntity.FechaPrestamoEsperada))]
+    [MapperIgnoreTarget(nameof(PrestamoEntity.FechaPrestamo))]
+    [MapperIgnoreTarget(nameof(PrestamoEntity.FechaDevolucionEsperada))]
+    [MapperIgnoreTarget(nameof(PrestamoEntity.FechaDevolucion))]
+    [MapperIgnoreTarget(nameof(PrestamoEntity.EstadoPrestamo))]
+    [MapperIgnoreTarget(nameof(PrestamoEntity.MotivoRechazo))]
+    [MapperIgnoreTarget(nameof(PrestamoEntity.AutorizadoPor))]
+    [MapperIgnoreTarget(nameof(PrestamoEntity.EntregadoPor))]
     public partial PrestamoEntity ToEntity(PrestamoDto dto);
 
     [MapperIgnoreSource(nameof(PrestamoDto.Contrato))]

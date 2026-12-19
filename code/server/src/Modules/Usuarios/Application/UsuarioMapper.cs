@@ -22,13 +22,21 @@ public partial class UsuarioMapper : IMapper<UsuarioEntity, UsuarioDto>
     [MapperIgnoreSource(nameof(UsuarioDto.AceptaTerminos))]
     [MapperIgnoreSource(nameof(UsuarioDto.CodigoExterno))]
     [MapperIgnoreSource(nameof(UsuarioDto.EmailVerificacionEnviada))]
+    [MapperIgnoreTarget(nameof(UsuarioEntity.Contrasena))]
+    [MapperIgnoreTarget(nameof(UsuarioEntity.Bloqueado))]
+    [MapperIgnoreTarget(nameof(UsuarioEntity.MotivoBloqueo))]
+    [MapperIgnoreTarget(nameof(UsuarioEntity.RefreshToken))]
+    [MapperIgnoreTarget(nameof(UsuarioEntity.RefreshTokenExpiry))]
+    [MapperIgnoreTarget(nameof(UsuarioEntity.EmailVerificado))]
+    [MapperIgnoreTarget(nameof(UsuarioEntity.IdentidadExternaId))]
+    [MapperIgnoreTarget(nameof(UsuarioEntity.TokenVerificacionHash))]
+    [MapperIgnoreTarget(nameof(UsuarioEntity.TokenVerificacionExpira))]
     public partial UsuarioEntity ToEntity(UsuarioDto dto);
 
     [MapperIgnoreSource(nameof(UsuarioDto.AceptaTerminos))]
     [MapperIgnoreSource(nameof(UsuarioDto.CodigoExterno))]
     [MapperIgnoreSource(nameof(UsuarioDto.EmailVerificacionEnviada))]
     [MapperIgnoreSource(nameof(UsuarioDto.Contrasena))]
-    [MapperIgnoreTarget(nameof(UsuarioEntity.EmailVerificado))]
     public partial void Update(UsuarioDto source, UsuarioEntity destination);
 
     public partial IQueryable<UsuarioDto> ProjectTo(IQueryable<UsuarioEntity> source);

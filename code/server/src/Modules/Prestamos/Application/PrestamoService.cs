@@ -53,27 +53,22 @@ public class PrestamoService : Service<PrestamoEntity, IPrestamoRepository, Pres
         dto.CarnetUsuario = carnet;
         dto.FechaSolicitud = null;
         dto.FechaPrestamo = null;
-        dto.FechaDevolucion = null;
         dto.Observacion = null;
         dto.IdContrato = null;
         dto.Guardado = false;
-        dto.AutorizadoPor = null;
-        dto.EntregadoPor = null;
-        dto.MotivoRechazo = null;
         return Create(dto, cancellationToken);
     }
 
     public async Task<Result<PrestamoDto>> UpdateObservation(int id, string? observation, CancellationToken token)
     {
-        if (TransicionPrestamo.ObservacionInvalida(observation) is { } error)
-            return Result<PrestamoDto>.Error(error);
-
         var loan = await Repository.FindById(id, token);
         if (loan == null)
             return Result<PrestamoDto>.NotFound();
 
         var previous = loan.Observacion;
-        loan.Observacion = observation?.Trim();
+        if (loan.Anotar(observation) is { } error)
+            return Result<PrestamoDto>.Error(error);
+
         await Repository.UpdateTracked(loan, token);
         await _audit.Log(
             AuditAccion.Editar,

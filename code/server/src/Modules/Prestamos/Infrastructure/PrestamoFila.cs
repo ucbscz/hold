@@ -1,7 +1,7 @@
 using System.Globalization;
 using PrestamoEntity = UCB_Hold.Server.Modules.Prestamos.Domain.Prestamo;
 using UCB_Hold.Server.Modules.Prestamos.Application;
-using UCB_Hold.Server.Modules.Prestamos.Application.State;
+using UCB_Hold.Server.Modules.Prestamos.Domain.State;
 using UCB_Hold.Server.Modules.Usuarios.Domain;
 
 namespace UCB_Hold.Server.Modules.Prestamos.Infrastructure;

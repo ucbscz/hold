@@ -110,7 +110,7 @@ public class AccesorioRepositoryTests
         _dbContext.ChangeTracker.Clear();
 
         entity.Nombre = "Acc1-Updated";
-        entity.EstadoEliminado = false;
+        entity.Restaurar();
         var result = await _repository.Update(entity);
 
         result.Should().BeFalse();

@@ -33,8 +33,7 @@ public sealed class UsuarioSesionRepository(ApplicationDbContext dbContext) : IU
         if (entity == null)
             return;
 
-        entity.RefreshToken = token;
-        entity.RefreshTokenExpiry = expiry;
+        entity.RenovarSesion(token, expiry);
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
@@ -65,8 +64,7 @@ public sealed class UsuarioSesionRepository(ApplicationDbContext dbContext) : IU
         if (entity == null)
             return;
 
-        entity.RefreshToken = null;
-        entity.RefreshTokenExpiry = null;
+        entity.CerrarSesion();
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 

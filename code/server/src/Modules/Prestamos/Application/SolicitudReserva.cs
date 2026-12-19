@@ -47,11 +47,12 @@ public sealed class SolicitudReserva
 
     private static void Preparar(Prestamo prestamo, PrestamoDto dto)
     {
-        prestamo.FechaSolicitud = dto.FechaSolicitud ?? DateTime.UtcNow;
-        prestamo.FechaPrestamo = dto.FechaPrestamo ?? dto.FechaPrestamoEsperada;
-        prestamo.FechaPrestamoEsperada = dto.FechaPrestamoEsperada!.Value;
-        prestamo.FechaDevolucionEsperada = dto.FechaDevolucionEsperada!.Value;
-        prestamo.EstadoPrestamo = EstadoPrestamo.Pendiente;
+        prestamo.IniciarSolicitud(
+            dto.FechaSolicitud ?? DateTime.UtcNow,
+            dto.FechaPrestamo,
+            dto.FechaPrestamoEsperada!.Value,
+            dto.FechaDevolucionEsperada!.Value
+        );
     }
 
     private async Task<Result<string?>> Firmar(string? contrato, CancellationToken cancellationToken)

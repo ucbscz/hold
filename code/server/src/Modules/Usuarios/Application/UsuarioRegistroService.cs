@@ -65,11 +65,11 @@ public sealed class UsuarioRegistroService(
     {
         documents.Protect(dto, null);
         var entity = deletedUser == null ? mapper.ToEntity(dto) : Restore(deletedUser, dto);
-        entity.EmailVerificado = isAdmin || registroExterno != null;
-        entity.IdentidadExternaId = registroExterno?.IdentidadExternaId;
-        entity.TokenVerificacionHash = null;
-        entity.TokenVerificacionExpira = null;
-        entity.Contrasena = PasswordHashing.Hash(dto.Contrasena!);
+        entity.Registrar(
+            PasswordHashing.Hash(dto.Contrasena!),
+            isAdmin || registroExterno != null,
+            registroExterno?.IdentidadExternaId
+        );
         return entity;
     }
 
