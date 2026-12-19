@@ -1,11 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using UCB_Hold.Server.Modules.Inventario.Domain;
 using UCB_Hold.Server.Modules.Prestamos.Application;
+using UCB_Hold.Server.Modules.Prestamos.Domain;
 using UCB_Hold.Server.Shared.Persistence;
 
 namespace UCB_Hold.Server.Modules.Prestamos.Infrastructure;
 
-public class CarritoRepository
+public class CarritoRepository : ICarritoRepository
 {
     private readonly ApplicationDbContext _dbContext;
 
@@ -35,22 +36,6 @@ public class CarritoRepository
             );
     }
 
-    public async Task<Dictionary<int, (string Nombre, int MaximoDias)>> GetLoanLimitsByGroups(
-        IReadOnlyCollection<int> grupoIds,
-        CancellationToken cancellationToken = default
-    ) =>
-        await _dbContext
-            .GruposEquipos.AsNoTracking()
-            .Where(group => grupoIds.Contains(group.Id))
-            .ToDictionaryAsync(
-                group => group.Id,
-                group => new ValueTuple<string, int>(
-                    group.Nombre,
-                    group.TiempoMaximoPrestamoDias
-                ),
-                cancellationToken
-            );
-
     public async Task<List<EquipoOcupado>> GetEquiposOcupadosEnRango(
         List<int> grupoIds,
         DateTime fechaInicio,
@@ -64,7 +49,7 @@ public class CarritoRepository
                 on detalle.IdPrestamo equals prestamo.Id
             join equipo in _dbContext.Equipos.AsNoTracking() on detalle.IdEquipo equals equipo.Id
             where grupoIds.Contains(equipo.IdGrupoEquipo)
-                && PrestamoAvailabilityPolicy.BlockingStates.Contains(prestamo.EstadoPrestamo)
+                && EstadosDeOcupacion.Bloqueantes.Contains(prestamo.EstadoPrestamo)
                 && prestamo.FechaPrestamoEsperada < fechaFin
                 && prestamo.FechaDevolucionEsperada > fechaInicio
             select new EquipoOcupado(
@@ -95,10 +80,3 @@ public class CarritoRepository
         return prestamos;
     }
 }
-
-public sealed record EquipoOcupado(
-    int IdGrupoEquipo,
-    int IdEquipo,
-    DateTime FechaInicio,
-    DateTime FechaFin
-);

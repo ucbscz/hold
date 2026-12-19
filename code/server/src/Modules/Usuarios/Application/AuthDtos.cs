@@ -1,3 +1,5 @@
+using UCB_Hold.Server.Modules.Usuarios.Domain;
+
 namespace UCB_Hold.Server.Modules.Usuarios.Application;
 
 public sealed class TokenDto
@@ -26,4 +28,15 @@ public sealed class ExternalAuthDto
     public string? ApellidoPaterno { get; set; }
     public string? ApellidoMaterno { get; set; }
     public LoginDto? Sesion { get; set; }
+
+    public static ExternalAuthDto Registro(string codigo, CodigoAutenticacion registro) =>
+        new()
+        {
+            RequiereRegistro = true,
+            CodigoRegistro = codigo,
+            Email = registro.Email,
+            Nombre = registro.Nombre,
+            ApellidoPaterno = registro.ApellidoPaterno,
+            ApellidoMaterno = registro.ApellidoMaterno,
+        };
 }

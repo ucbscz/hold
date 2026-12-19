@@ -8,13 +8,14 @@ using UCB_Hold.Server.Shared.Persistence;
 namespace UCB_Hold.Server.Modules.Mantenimientos.Infrastructure;
 
 public class EmpresaMantenimientoRepository
-    : Repository<EmpresaMantenimientoEntity, EmpresaMantenimientoDto>
+    : Repository<EmpresaMantenimientoEntity, EmpresaMantenimientoDto>,
+        IEmpresaMantenimientoRepository
 {
     private readonly MantenimientoRepository _mantenimientos;
 
     public EmpresaMantenimientoRepository(
         ApplicationDbContext dbContext,
-        EmpresaMantenimientoMapper mapper,
+        IMapper<EmpresaMantenimientoEntity, EmpresaMantenimientoDto> mapper,
         MantenimientoRepository mantenimientos
     )
         : base(dbContext, mapper) => _mantenimientos = mantenimientos;
@@ -30,6 +31,9 @@ public class EmpresaMantenimientoRepository
         await DbContext.EmpresasMantenimiento.AnyAsync(e =>
             e.Nit == nit && !e.EstadoEliminado && e.Id != excludeId
         );
+
+    public Task<bool> Existe(int id, CancellationToken cancellationToken) =>
+        DbContext.EmpresasMantenimiento.AnyAsync(e => e.Id == id && !e.EstadoEliminado, cancellationToken);
 
     protected override async Task CascadeDelete(EmpresaMantenimientoEntity empresa) =>
         await CascadeThrough(_mantenimientos, (Mantenimiento m) => m.IdEmpresa == empresa.Id);

@@ -15,6 +15,7 @@ using UCB_Hold.Server.Modules.Configuracion.Api;
 using UCB_Hold.Server.Modules.Configuracion.Application;
 using UCB_Hold.Server.Modules.Configuracion.Infrastructure;
 using UCB_Hold.Server.Modules.Usuarios.Domain;
+using UCB_Hold.Server.Modules.Usuarios.Infrastructure;
 using UCB_Hold.Server.Shared.Caching;
 using UCB_Hold.Server.Shared.Persistence;
 using UCB_Hold.Server.Shared.Security;
@@ -61,6 +62,7 @@ internal class ConfiguracionServiceTests
         );
         _service = new ConfiguracionService(
             repository,
+            new ResponsablesConfiguracion(new UsuariosHabilitadosRepository(_db)),
             new ConfiguracionValidator(),
             mapper,
             sensitiveData
@@ -163,6 +165,29 @@ internal class ConfiguracionServiceTests
         dto.TiempoMinimoReservaMinutos = 60;
         dto.Horarios = new List<HorarioAtencionDto> { new() { DiaSemana = 1, Abierto = true, InicioMinutos = 480, FinMinutos = 510 } };
         (await _service.UpdateConfiguracion(dto)).Status.Should().Be(Ardalis.Result.ResultStatus.Invalid);
+    }
+
+    [Test]
+    public async Task Update_RejectsRepeatedDays()
+    {
+        var dto = await _service.GetConfiguracion();
+        dto.FirmaJefeCarreraBase64 = Firma;
+        dto.Horarios = [new() { DiaSemana = 1 }, new() { DiaSemana = 1 }];
+        (await _service.UpdateConfiguracion(dto)).Status.Should().Be(ResultStatus.Invalid);
+    }
+
+    [Test]
+    public async Task Update_AcceptsClosedDaysAndDateExceptions()
+    {
+        var dto = await _service.GetConfiguracion();
+        dto.FirmaJefeCarreraBase64 = Firma;
+        dto.Horarios =
+        [
+            new() { DiaSemana = 0, Abierto = false, InicioMinutos = 0, FinMinutos = 0 },
+            new() { DiaSemana = 1, Fecha = new DateOnly(2026, 1, 5) },
+            new() { DiaSemana = 1 },
+        ];
+        (await _service.UpdateConfiguracion(dto)).IsSuccess.Should().BeTrue();
     }
 
     [Test]

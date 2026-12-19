@@ -2,6 +2,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using UCB_Hold.Server.Modules.Usuarios.Application;
 using UCB_Hold.Server.Modules.Usuarios.Domain;
+using UCB_Hold.Server.Modules.Usuarios.Infrastructure;
 using UCB_Hold.Server.Shared.Persistence;
 
 namespace UCB_Hold.Tests.Unit.Modules.Usuarios;
@@ -22,7 +23,7 @@ internal class CarreraValidatorTests
         );
         _dbContext.Carreras.Add(new Carrera { Id = 1, Nombre = "Ingeniería Mecatrónica", Codigo = "IMT" });
         await _dbContext.SaveChangesAsync();
-        _validator = new CarreraValidator(_dbContext);
+        _validator = new CarreraValidator(new CarreraReadRepository(_dbContext));
     }
 
     [TearDown]

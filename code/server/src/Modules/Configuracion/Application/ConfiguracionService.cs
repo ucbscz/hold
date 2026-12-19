@@ -1,29 +1,31 @@
 using Ardalis.Result;
 using ValidationError = Ardalis.Result.ValidationError;
 using FluentValidation;
-using UCB_Hold.Server.Modules.Configuracion.Infrastructure;
-using UCB_Hold.Server.Modules.Usuarios.Domain;
+using UCB_Hold.Server.Modules.Configuracion.Domain;
 using UCB_Hold.Server.Shared.Kernel;
 using UCB_Hold.Server.Shared.Security;
 
 namespace UCB_Hold.Server.Modules.Configuracion.Application;
 
-public class ConfiguracionService
+public class ConfiguracionService : IConfiguracionConsultas
 {
     private const int MaxBusquedaResponsables = 100;
 
-    private readonly ConfiguracionRepository _repository;
+    private readonly IConfiguracionRepository _repository;
+    private readonly ResponsablesConfiguracion _responsables;
     private readonly IValidator<ConfiguracionDto> _validator;
     private readonly ConfiguracionMapper _mapper;
     private readonly SensitiveDataProtector _sensitiveData;
 
     public ConfiguracionService(
-        ConfiguracionRepository repository,
+        IConfiguracionRepository repository,
+        ResponsablesConfiguracion responsables,
         IValidator<ConfiguracionDto> validator,
         ConfiguracionMapper mapper,
         SensitiveDataProtector sensitiveData)
     {
         _repository = repository;
+        _responsables = responsables;
         _validator = validator;
         _mapper = mapper;
         _sensitiveData = sensitiveData;
@@ -34,13 +36,13 @@ public class ConfiguracionService
     )
     {
         var config = await _repository.GetConfiguracion(cancellationToken);
+        var responsable = await _responsables.Find(config.CarnetJefeCarrera, cancellationToken);
         var dto = _mapper.ToDto(config);
-        dto.FirmaJefeCarreraBase64 = _sensitiveData.Unprotect(dto.FirmaJefeCarreraBase64);
-        var responsable = await _repository.GetResponsable(config.CarnetJefeCarrera, cancellationToken);
         dto.CarnetJefeCarrera = responsable?.Carnet;
-        dto.NombreJefeCarrera = responsable == null ? string.Empty : NombreCompleto(responsable);
-        if (dto.NombreJefeCarrera != config.NombreJefeCarrera || responsable == null)
-            dto.FirmaJefeCarreraBase64 = string.Empty;
+        dto.NombreJefeCarrera = responsable?.Nombre ?? string.Empty;
+        dto.FirmaJefeCarreraBase64 = responsable != null && responsable.Nombre == config.NombreJefeCarrera
+            ? _sensitiveData.Unprotect(config.FirmaJefeCarreraBase64)
+            : string.Empty;
         return dto;
     }
 
@@ -49,37 +51,20 @@ public class ConfiguracionService
         CancellationToken cancellationToken = default
     )
     {
-        var responsable = await _repository.GetResponsable(dto.CarnetJefeCarrera, cancellationToken);
+        var responsable = await _responsables.Find(dto.CarnetJefeCarrera, cancellationToken);
         if (responsable == null)
-            return Result<ConfiguracionDto>.Invalid(new ValidationError
-            {
-                Identifier = nameof(dto.CarnetJefeCarrera),
-                ErrorMessage = "Selecciona un usuario activo como jefe de carrera."
-            });
+            return Invalid(nameof(dto.CarnetJefeCarrera), "Selecciona un usuario activo como jefe de carrera.");
         dto.CarnetJefeCarrera = responsable.Carnet;
-        dto.NombreJefeCarrera = NombreCompleto(responsable);
+        dto.NombreJefeCarrera = responsable.Nombre;
         var validationResult = await _validator.ValidateAsync(dto, cancellationToken);
         if (!validationResult.IsValid)
             return validationResult.ToResult<ConfiguracionDto>();
 
         var config = await _repository.GetConfiguracion(cancellationToken);
-        var currentSignature = _sensitiveData.Unprotect(config.FirmaJefeCarreraBase64);
-        if (config.CarnetJefeCarrera != dto.CarnetJefeCarrera
-            && (config.CarnetJefeCarrera != null || config.NombreJefeCarrera != dto.NombreJefeCarrera)
-            && currentSignature == dto.FirmaJefeCarreraBase64)
-            return Result<ConfiguracionDto>.Invalid(new ValidationError
-            {
-                Identifier = nameof(dto.FirmaJefeCarreraBase64),
-                ErrorMessage = "Registra la firma del nuevo jefe de carrera."
-            });
-        _mapper.UpdateEntity(dto, config);
-        config.FirmaJefeCarreraBase64 = _sensitiveData.Protect(dto.FirmaJefeCarreraBase64);
+        if (RequiereNuevaFirma(config, dto))
+            return Invalid(nameof(dto.FirmaJefeCarreraBase64), "Registra la firma del nuevo jefe de carrera.");
 
-        await _repository.Update(config, cancellationToken);
-
-        var result = _mapper.ToDto(config);
-        result.FirmaJefeCarreraBase64 = dto.FirmaJefeCarreraBase64;
-        return Result<ConfiguracionDto>.Success(result);
+        return Result<ConfiguracionDto>.Success(await Save(config, dto, cancellationToken));
     }
 
     public async Task<Result<List<ResponsableConfiguracionDto>>> BuscarResponsables(
@@ -94,11 +79,29 @@ public class ConfiguracionService
                 }
             );
 
-        var usuarios = await _repository.BuscarResponsables(buscar, cancellationToken);
-        return usuarios.Select(u => new ResponsableConfiguracionDto(u.Carnet, NombreCompleto(u))).ToList();
+        return await _responsables.Buscar(buscar, cancellationToken);
     }
 
-    private static string NombreCompleto(Usuario usuario) =>
-        string.Join(" ", new[] { usuario.Nombre, usuario.ApellidoPaterno, usuario.ApellidoMaterno }
-            .Where(nombre => !string.IsNullOrWhiteSpace(nombre)).Select(nombre => nombre.Trim()));
+    private bool RequiereNuevaFirma(ConfiguracionSistema config, ConfiguracionDto dto) =>
+        config.CarnetJefeCarrera != dto.CarnetJefeCarrera
+        && (config.CarnetJefeCarrera != null || config.NombreJefeCarrera != dto.NombreJefeCarrera)
+        && _sensitiveData.Unprotect(config.FirmaJefeCarreraBase64) == dto.FirmaJefeCarreraBase64;
+
+    private async Task<ConfiguracionDto> Save(
+        ConfiguracionSistema config,
+        ConfiguracionDto dto,
+        CancellationToken cancellationToken
+    )
+    {
+        _mapper.UpdateEntity(dto, config);
+        config.FirmaJefeCarreraBase64 = _sensitiveData.Protect(dto.FirmaJefeCarreraBase64);
+        await _repository.Update(config, cancellationToken);
+
+        var result = _mapper.ToDto(config);
+        result.FirmaJefeCarreraBase64 = dto.FirmaJefeCarreraBase64;
+        return result;
+    }
+
+    private static Result<ConfiguracionDto> Invalid(string identifier, string message) =>
+        Result<ConfiguracionDto>.Invalid(new ValidationError { Identifier = identifier, ErrorMessage = message });
 }

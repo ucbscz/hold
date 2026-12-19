@@ -2,21 +2,19 @@ using System.Globalization;
 using Ardalis.Result;
 using FluentValidation;
 using GaveteroEntity = UCB_Hold.Server.Modules.Inventario.Domain.Gavetero;
-using UCB_Hold.Server.Modules.Auditoria.Application;
-using UCB_Hold.Server.Modules.Inventario.Infrastructure;
 using UCB_Hold.Server.Shared.Kernel;
 
 namespace UCB_Hold.Server.Modules.Inventario.Application;
 
-public class GaveteroService : Service<GaveteroEntity, GaveteroRepository, GaveteroDto>
+public class GaveteroService : Service<GaveteroEntity, IGaveteroRepository, GaveteroDto>
 {
-    private readonly AuditLogService _audit;
+    private readonly IAuditTrail _audit;
 
     public GaveteroService(
-        GaveteroRepository repository,
-        GaveteroMapper mapper,
+        IGaveteroRepository repository,
+        IMapper<GaveteroEntity, GaveteroDto> mapper,
         IValidator<GaveteroDto> validator,
-        AuditLogService audit
+        IAuditTrail audit
     )
         : base(repository, validator, mapper, audit) => _audit = audit;
 
@@ -27,20 +25,13 @@ public class GaveteroService : Service<GaveteroEntity, GaveteroRepository, Gavet
         if (!validation.IsValid)
             return validation.ToResult<GaveteroDto>();
 
-        var muebleId = await Repository.GetMuebleByNombre(dto.NombreMueble!) ?? 0;
-        var entity = MapToEntity(dto);
-        entity.IdMueble = muebleId;
+        var entity = await ToEntityInMueble(dto);
         var result = await CreateEntity(entity);
 
         if (result.IsSuccess)
         {
-            await Repository.RecalcMuebleCount(muebleId);
-            await _audit.Log(
-                AuditAccion.Crear,
-                typeof(GaveteroEntity).Name,
-                result.Value?.Id?.ToString(CultureInfo.InvariantCulture),
-                AuditChangeDetail.BuildCreated(result.Value)
-            );
+            await Repository.RecalcMuebleCount(entity.IdMueble);
+            await _audit.Created(Entidad, result.Value?.Id?.ToString(CultureInfo.InvariantCulture), result.Value);
         }
 
         return result;
@@ -55,29 +46,16 @@ public class GaveteroService : Service<GaveteroEntity, GaveteroRepository, Gavet
             return validation.ToResult<GaveteroDto>();
 
         var previousMuebleId = await Repository.GetMuebleByGavetero(id);
-        var muebleId = !string.IsNullOrWhiteSpace(dto.NombreMueble)
-            ? await Repository.GetMuebleByNombre(dto.NombreMueble) ?? 0
-            : previousMuebleId ?? 0;
-
-        var entity = MapToEntity(dto);
+        var entity = await ToEntityInMueble(dto);
         entity.Id = id;
-        entity.IdMueble = muebleId;
         var result = await UpdateEntity(entity);
 
-        if (!result.IsSuccess)
-            return result;
+        if (result.IsSuccess)
+        {
+            await RecalcMuebles(entity.IdMueble, previousMuebleId);
+            await _audit.Updated(Entidad, id.ToString(CultureInfo.InvariantCulture), previous.IsSuccess ? previous.Value : null, result.Value);
+        }
 
-        await Repository.RecalcMuebleCount(muebleId);
-
-        if (previousMuebleId.HasValue && previousMuebleId.Value != muebleId)
-            await Repository.RecalcMuebleCount(previousMuebleId.Value);
-
-        await _audit.Log(
-            AuditAccion.Editar,
-            typeof(GaveteroEntity).Name,
-            id.ToString(CultureInfo.InvariantCulture),
-            previous.IsSuccess ? AuditChangeDetail.Build(previous.Value, result.Value) : null
-        );
         return result;
     }
 
@@ -94,4 +72,21 @@ public class GaveteroService : Service<GaveteroEntity, GaveteroRepository, Gavet
 
     public async Task<Result<List<GaveteroDto>>> GetByMueble(int muebleId) =>
         Result<List<GaveteroDto>>.Success(await Repository.GetByMueble(muebleId));
+
+    private static string Entidad => typeof(GaveteroEntity).Name;
+
+    private async Task<GaveteroEntity> ToEntityInMueble(GaveteroDto dto)
+    {
+        var entity = MapToEntity(dto);
+        entity.IdMueble = await Repository.GetMuebleByNombre(dto.NombreMueble!) ?? 0;
+        return entity;
+    }
+
+    private async Task RecalcMuebles(int muebleId, int? previousMuebleId)
+    {
+        await Repository.RecalcMuebleCount(muebleId);
+
+        if (previousMuebleId.HasValue && previousMuebleId.Value != muebleId)
+            await Repository.RecalcMuebleCount(previousMuebleId.Value);
+    }
 }

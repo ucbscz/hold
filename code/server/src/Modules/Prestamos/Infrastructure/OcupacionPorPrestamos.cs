@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using UCB_Hold.Server.Modules.Mantenimientos.Application;
-using UCB_Hold.Server.Modules.Prestamos.Application;
+using UCB_Hold.Server.Modules.Prestamos.Domain;
 using UCB_Hold.Server.Shared.Persistence;
 
 namespace UCB_Hold.Server.Modules.Prestamos.Infrastructure;
@@ -29,7 +29,7 @@ public sealed class OcupacionPorPrestamos(ApplicationDbContext db) : IOcupacionP
             .AnyAsync(item =>
                 item.Detail.IdEquipo != null
                 && equipmentIds.Contains(item.Detail.IdEquipo.Value)
-                && PrestamoAvailabilityPolicy.BlockingStates.Contains(item.Loan.EstadoPrestamo)
+                && EstadosDeOcupacion.Bloqueantes.Contains(item.Loan.EstadoPrestamo)
                 && item.Loan.FechaPrestamoEsperada < end
                 && item.Loan.FechaDevolucionEsperada > start
             );

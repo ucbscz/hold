@@ -20,7 +20,7 @@ public sealed class SearchReindexer : IHostedService
         try
         {
             using var scope = _scopeFactory.CreateScope();
-            var repository = scope.ServiceProvider.GetRequiredService<GrupoEquipoRepository>();
+            var repository = scope.ServiceProvider.GetRequiredService<IGrupoEquipoRepository>();
             var index = scope.ServiceProvider.GetRequiredService<ISearchIndex<GrupoEquipoDto>>();
             var groups = await repository.Search();
 

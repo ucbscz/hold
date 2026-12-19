@@ -1,29 +1,33 @@
 using Ardalis.Result;
 using UCB_Hold.Server.Modules.Configuracion.Application;
-using UCB_Hold.Server.Modules.Prestamos.Infrastructure;
 using UCB_Hold.Server.Shared.Kernel;
 
 namespace UCB_Hold.Server.Modules.Prestamos.Application;
 
 public class CarritoService
 {
-    private const int MaxGroupsPerRequest = 100;
     private readonly HorarioReserva _horario;
-    private readonly CarritoRepository _repository;
+    private readonly ICarritoRepository _repository;
+    private readonly IDisponibilidadEquipos _disponibilidad;
     private readonly ILogger<CarritoService> _logger;
     private readonly IConfiguracionProvider _configuracionRepository;
+    private readonly DisponibilidadCalendario _calendario;
 
     public CarritoService(
-        CarritoRepository repository,
+        ICarritoRepository repository,
+        IDisponibilidadEquipos disponibilidad,
         ILogger<CarritoService> logger,
         HorarioReserva horario,
-        IConfiguracionProvider configuracionRepository
+        IConfiguracionProvider configuracionRepository,
+        DisponibilidadCalendario calendario
     )
     {
         _horario = horario;
         _repository = repository;
+        _disponibilidad = disponibilidad;
         _logger = logger;
         _configuracionRepository = configuracionRepository;
+        _calendario = calendario;
     }
 
     public async Task<Result<List<CarritoDto>>> GetDisponibilidad(
@@ -31,24 +35,12 @@ public class CarritoService
         CancellationToken cancellationToken = default
     )
     {
-        if (
-            request.FechaInicio == null
-            || request.FechaFin == null
-            || request.ArrayIds == null
-            || request.ArrayIds.Count == 0
-        )
+        if (request is not { FechaInicio: { } fechaInicio, FechaFin: { } fechaFin, ArrayIds.Count: > 0 })
         {
-            _logger.InvalidAvailabilityRequest(
-                request.FechaInicio,
-                request.FechaFin,
-                request.ArrayIds?.Count
-            );
-
+            _logger.InvalidAvailabilityRequest(request.FechaInicio, request.FechaFin, request.ArrayIds?.Count);
             return Result<List<CarritoDto>>.Success([]);
         }
 
-        var fechaInicio = request.FechaInicio.Value;
-        var fechaFin = request.FechaFin.Value;
         var groupIds = request.ArrayIds.Distinct().ToList();
         var rejection = await RejectRange(groupIds, fechaInicio, fechaFin, cancellationToken);
 
@@ -59,6 +51,11 @@ public class CarritoService
             );
     }
 
+    public Task<Result<List<DisponibilidadDiaDto>>> GetDisponibilidadCalendario(
+        DisponibilidadCalendarioDto request,
+        CancellationToken cancellationToken = default
+    ) => _calendario.Consultar(request, cancellationToken);
+
     private async Task<string?> RejectRange(
         List<int> groupIds,
         DateTime fechaInicio,
@@ -66,8 +63,8 @@ public class CarritoService
         CancellationToken cancellationToken
     )
     {
-        if (groupIds.Count > MaxGroupsPerRequest)
-            return $"No se pueden consultar más de {MaxGroupsPerRequest} grupos a la vez";
+        if (groupIds.Count > DisponibilidadCalendario.MaxGroupsPerRequest)
+            return $"No se pueden consultar más de {DisponibilidadCalendario.MaxGroupsPerRequest} grupos a la vez";
 
         if (fechaFin <= fechaInicio)
             return "La fecha y hora final debe ser posterior a la fecha y hora inicial";
@@ -79,7 +76,7 @@ public class CarritoService
         if (!_horario.EsValido(fechaInicio, fechaFin, config))
             return _horario.Mensaje;
 
-        var limits = await _repository.GetLoanLimitsByGroups(groupIds, cancellationToken);
+        var limits = await _disponibilidad.GetLoanLimitsByGroups(groupIds, cancellationToken);
         return LimiteDuracionPrestamo.Validar(limits.Values, fechaFin - fechaInicio);
     }
 
@@ -91,109 +88,22 @@ public class CarritoService
     )
     {
         var cantidades = await _repository.GetCantidadesByGrupos(groupIds, cancellationToken);
-        var ocupadosEnRango = await _repository.GetEquiposOcupadosEnRango(
-            groupIds,
-            fechaInicio,
-            fechaFin,
-            cancellationToken
-        );
-        var unavailableByGroup = ocupadosEnRango
+        var unavailableByGroup = (
+            await _repository.GetEquiposOcupadosEnRango(groupIds, fechaInicio, fechaFin, cancellationToken)
+        )
             .GroupBy(item => item.IdGrupoEquipo)
-            .ToDictionary(
-                group => group.Key,
-                group => group.Select(item => item.IdEquipo).Distinct().Count()
-            );
+            .ToDictionary(group => group.Key, group => group.Select(item => item.IdEquipo).Distinct().Count());
 
-        return groupIds
-            .Select(grupoId =>
-            {
-                var total = cantidades.GetValueOrDefault(grupoId);
-                return new CarritoDto
-                {
-                    Fecha = fechaInicio,
-                    IdGrupoEquipo = grupoId,
-                    CantidadDisponible = Math.Max(0, total - unavailableByGroup.GetValueOrDefault(grupoId)),
-                    TotalOperativo = total,
-                };
-            })
-            .ToList();
-    }
-
-    public async Task<Result<List<DisponibilidadDiaDto>>> GetDisponibilidadCalendario(
-        DisponibilidadCalendarioDto request,
-        CancellationToken cancellationToken = default
-    )
-    {
-        var cantidadesSolicitadas = RequestedQuantities(request);
-
-        if (cantidadesSolicitadas == null)
-            return Result<List<DisponibilidadDiaDto>>.Invalid();
-
-        var fechaInicio = request.FechaInicio!.Value;
-        var fechaDesde = request.FechaDesde!.Value.Date;
-        var fechaHasta = request.FechaHasta!.Value.Date;
-        var duracion = request.FechaFin!.Value - fechaInicio;
-        var ids = cantidadesSolicitadas.Keys.ToList();
-        var totales = await _repository.GetCantidadesByGrupos(ids, cancellationToken);
-        var ocupados = await _repository.GetEquiposOcupadosEnRango(
-            ids,
-            CombinarFechaYHora(fechaDesde, fechaInicio),
-            CombinarFechaYHora(fechaHasta, fechaInicio).Add(duracion),
-            cancellationToken
-        );
-
-        var resultado = new List<DisponibilidadDiaDto>();
-        for (var fecha = fechaDesde; fecha <= fechaHasta; fecha = fecha.AddDays(1))
+        return groupIds.ConvertAll(grupoId =>
         {
-            var inicio = CombinarFechaYHora(fecha, fechaInicio);
-            var fin = inicio.Add(duracion);
-            var disponible = cantidadesSolicitadas.All(group =>
-                totales.GetValueOrDefault(group.Key)
-                    - ocupados
-                        .Where(item =>
-                            item.IdGrupoEquipo == group.Key
-                            && item.FechaInicio < fin
-                            && item.FechaFin > inicio
-                        )
-                        .Select(item => item.IdEquipo)
-                        .Distinct()
-                        .Count()
-                >= group.Value
-            );
-            resultado.Add(new DisponibilidadDiaDto { Fecha = fecha, Disponible = disponible });
-        }
-
-        return Result<List<DisponibilidadDiaDto>>.Success(resultado);
+            var total = cantidades.GetValueOrDefault(grupoId);
+            return new CarritoDto
+            {
+                Fecha = fechaInicio,
+                IdGrupoEquipo = grupoId,
+                CantidadDisponible = Math.Max(0, total - unavailableByGroup.GetValueOrDefault(grupoId)),
+                TotalOperativo = total,
+            };
+        });
     }
-
-    private static Dictionary<int, int>? RequestedQuantities(DisponibilidadCalendarioDto request)
-    {
-        if (
-            request.FechaInicio == null
-            || request.FechaFin == null
-            || request.FechaDesde == null
-            || request.FechaHasta == null
-            || request.Grupos.Count == 0
-        )
-            return null;
-
-        var fechaDesde = request.FechaDesde.Value.Date;
-        var fechaHasta = request.FechaHasta.Value.Date;
-        if (
-            request.FechaFin <= request.FechaInicio
-            || fechaHasta < fechaDesde
-            || (fechaHasta - fechaDesde).TotalDays > 42
-        )
-            return null;
-
-        var cantidades = request.Grupos
-            .Where(group => group.IdGrupoEquipo > 0 && group.Cantidad > 0)
-            .GroupBy(group => group.IdGrupoEquipo)
-            .ToDictionary(group => group.Key, group => group.Sum(item => item.Cantidad));
-
-        return cantidades.Count == 0 || cantidades.Count > MaxGroupsPerRequest ? null : cantidades;
-    }
-
-    private static DateTime CombinarFechaYHora(DateTime fecha, DateTime hora) =>
-        new(fecha.Year, fecha.Month, fecha.Day, hora.Hour, hora.Minute, hora.Second, DateTimeKind.Utc);
 }

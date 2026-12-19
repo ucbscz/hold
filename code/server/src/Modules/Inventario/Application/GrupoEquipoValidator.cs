@@ -1,12 +1,11 @@
 using FluentValidation;
-using Microsoft.EntityFrameworkCore;
-using UCB_Hold.Server.Shared.Persistence;
+using UCB_Hold.Server.Modules.Usuarios.Application;
 
 namespace UCB_Hold.Server.Modules.Inventario.Application;
 
 public class GrupoEquipoValidator : AbstractValidator<GrupoEquipoDto>
 {
-    public GrupoEquipoValidator(ApplicationDbContext dbContext)
+    public GrupoEquipoValidator(IReferenciasInventario referencias, ICarreraConsultas carreras)
     {
         RuleFor(g => g.Nombre).NotEmpty().WithMessage("Nombre requerido");
         RuleFor(g => g.Modelo).NotEmpty().WithMessage("Modelo requerido");
@@ -17,44 +16,33 @@ public class GrupoEquipoValidator : AbstractValidator<GrupoEquipoDto>
             .InclusiveBetween(1, 365)
             .WithMessage("El tiempo máximo de préstamo debe estar entre 1 y 365 días");
 
+        AddCategoriaRule(referencias);
+
+        RuleFor(g => g.IdCarrera)
+            .MustAsync((id, token) => carreras.Exists(id!.Value, token))
+            .When(g => g.IdCarrera.HasValue)
+            .WithMessage("La carrera no existe");
+
+        AddUniqueGroupRule(referencias);
+    }
+
+    private void AddCategoriaRule(IReferenciasInventario referencias) =>
         RuleFor(g => g.IdCategoria)
             .Cascade(CascadeMode.Stop)
             .NotNull()
             .GreaterThan(0)
             .WithMessage("IdCategoria requerido")
-            .MustAsync(
-                async (id, cancellationToken) =>
-                    await dbContext.Categorias.AnyAsync(
-                        c => c.Id == id && !c.EstadoEliminado,
-                        cancellationToken
-                    )
-            )
+            .MustAsync((id, token) => referencias.CategoriaExiste(id!.Value, token))
             .WithMessage("Categoría no existe");
 
-        RuleFor(g => g.IdCarrera).MustAsync((id, token) => dbContext.Carreras.AnyAsync(c => c.Id == id, token))
-            .When(g => g.IdCarrera.HasValue).WithMessage("La carrera no existe");
-
-        AddUniqueGroupRule(dbContext);
-    }
-
-    private void AddUniqueGroupRule(ApplicationDbContext dbContext) =>
+    private void AddUniqueGroupRule(IReferenciasInventario referencias) =>
         RuleFor(g => g)
-            .MustAsync(
-                async (dto, cancellationToken) =>
-                    !await dbContext.GruposEquipos.AnyAsync(
-                        g =>
-                            g.Nombre == dto.Nombre
-                            && g.Modelo == dto.Modelo
-                            && g.Marca == dto.Marca
-                            && !g.EstadoEliminado
-                            && g.Id != dto.Id,
-                        cancellationToken
-                    )
-            )
-            .When(g =>
-                !string.IsNullOrEmpty(g.Nombre)
-                && !string.IsNullOrEmpty(g.Modelo)
-                && !string.IsNullOrEmpty(g.Marca)
-            )
+            .MustAsync(async (dto, token) => !await referencias.GrupoEquipoDuplicado(dto, token))
+            .When(IdentificacionCompleta)
             .WithMessage("Ya existe un grupo con ese nombre, modelo y marca");
+
+    private static bool IdentificacionCompleta(GrupoEquipoDto grupo) =>
+        !string.IsNullOrEmpty(grupo.Nombre)
+        && !string.IsNullOrEmpty(grupo.Modelo)
+        && !string.IsNullOrEmpty(grupo.Marca);
 }

@@ -1,14 +1,13 @@
 using FluentValidation;
-using Microsoft.EntityFrameworkCore;
-using UCB_Hold.Server.Shared.Persistence;
 
 namespace UCB_Hold.Server.Modules.Inventario.Application;
 
 public class MuebleValidator : AbstractValidator<MuebleDto>
 {
-    public MuebleValidator(ApplicationDbContext db)
+    public MuebleValidator(IReferenciasInventario referencias)
     {
-        RuleFor(m => m.IdAmbiente).MustAsync(async (id, ct) => !id.HasValue || await db.Ambientes.AnyAsync(a => a.Id == id.Value, ct))
+        RuleFor(m => m.IdAmbiente)
+            .MustAsync(async (id, token) => !id.HasValue || await referencias.AmbienteExiste(id.Value, token))
             .WithMessage("Selecciona un ambiente existente");
         RuleFor(m => m.Nombre).NotEmpty().WithMessage("Nombre requerido");
 

@@ -1,16 +1,11 @@
 using FluentAssertions;
 using UCB_Hold.Tests.Helpers;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
-using UCB_Hold.Server.Modules.Auditoria.Application;
-using UCB_Hold.Server.Modules.Auditoria.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 using UCB_Hold.Server.Modules.Inventario.Application;
 using UCB_Hold.Server.Modules.Inventario.Domain;
-using UCB_Hold.Server.Modules.Inventario.Infrastructure;
-using UCB_Hold.Server.Modules.Usuarios.Infrastructure;
 using UCB_Hold.Server.Shared.Persistence;
-using UCB_Hold.Server.Modules.Mantenimientos.Infrastructure;
-using UCB_Hold.Server.Modules.Prestamos.Infrastructure;
+
 namespace UCB_Hold.Tests.Integration.Modules.Inventario;
 
 [TestFixture]
@@ -19,19 +14,8 @@ internal class EquipoServiceTests : ServiceTest<EquipoService>
     private const int GrupoId = 1;
     private const int GrupoId2 = 2;
 
-    protected override EquipoService CreateService(ApplicationDbContext db)
-    {
-        var mapper = new EquipoMapper();
-        var repo = new EquipoRepository(db, mapper, [new MantenimientosDeEquipoEliminado(db)]);
-        var validator = new EquipoValidator(db);
-        var audit = new AuditLogService(
-            new AuditLogRepository(db, []),
-            new HttpContextAccessor(),
-            new UsuarioReadRepository(db)
-        );
-
-        return new EquipoService(repo, mapper, validator, audit, TestBranding.Labels, new HistorialPrestamosEquipo(db), TestBranding.Clock);
-    }
+    protected override EquipoService CreateService(ApplicationDbContext db) =>
+        InventarioTestHost.Build(db).GetRequiredService<EquipoService>();
 
     [SetUp]
     public async Task SeedGrupos()

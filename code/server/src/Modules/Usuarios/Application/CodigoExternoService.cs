@@ -1,36 +1,29 @@
 using UCB_Hold.Server.Modules.Usuarios.Domain;
-using UCB_Hold.Server.Modules.Usuarios.Infrastructure;
 
 namespace UCB_Hold.Server.Modules.Usuarios.Application;
 
-public sealed class CodigoExternoService
+public sealed class CodigoExternoService(ICodigoAutenticacionRepository repository)
 {
+    private const int MaxTokenLength = 256;
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
-    private readonly CodigoAutenticacionRepository _repository;
-
-    public CodigoExternoService(CodigoAutenticacionRepository repository) => _repository = repository;
 
     public async Task<string> Create(
         string type,
-        string email,
-        string identidadExternaId,
-        string name,
-        string paternalSurname,
-        string maternalSurname,
+        IdentidadExterna identidad,
         CancellationToken cancellationToken
     )
     {
         var token = AuthTokenGenerator.Create();
-        await _repository.Create(
+        await repository.Create(
             new CodigoAutenticacion
             {
                 Hash = AuthTokenGenerator.Hash(token),
                 Tipo = type,
-                Email = email,
-                IdentidadExternaId = identidadExternaId,
-                Nombre = name,
-                ApellidoPaterno = paternalSurname,
-                ApellidoMaterno = maternalSurname,
+                Email = identidad.Email,
+                IdentidadExternaId = identidad.Id,
+                Nombre = identidad.Nombre,
+                ApellidoPaterno = identidad.ApellidoPaterno,
+                ApellidoMaterno = identidad.ApellidoMaterno,
                 Expira = DateTime.UtcNow.Add(Lifetime),
             },
             cancellationToken
@@ -39,10 +32,16 @@ public sealed class CodigoExternoService
     }
 
     public Task<CodigoAutenticacion?> Get(string token, CancellationToken cancellationToken) =>
-        string.IsNullOrWhiteSpace(token) || token.Length > 256
+        string.IsNullOrWhiteSpace(token) || token.Length > MaxTokenLength
             ? Task.FromResult<CodigoAutenticacion?>(null)
-            : _repository.GetActive(AuthTokenGenerator.Hash(token), cancellationToken);
+            : repository.GetActive(AuthTokenGenerator.Hash(token), cancellationToken);
+
+    public async Task<CodigoAutenticacion?> GetRegistro(string? token, CancellationToken cancellationToken)
+    {
+        var registro = await Get(token ?? string.Empty, cancellationToken);
+        return registro?.Tipo == TipoCodigoExterno.Registro ? registro : null;
+    }
 
     public Task<bool> Consume(string token, CancellationToken cancellationToken) =>
-        _repository.Consume(AuthTokenGenerator.Hash(token), cancellationToken);
+        repository.Consume(AuthTokenGenerator.Hash(token), cancellationToken);
 }

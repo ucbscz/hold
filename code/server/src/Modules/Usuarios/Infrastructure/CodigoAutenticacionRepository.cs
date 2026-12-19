@@ -1,53 +1,35 @@
 using Microsoft.EntityFrameworkCore;
+using UCB_Hold.Server.Modules.Usuarios.Application;
 using UCB_Hold.Server.Modules.Usuarios.Domain;
 using UCB_Hold.Server.Shared.Persistence;
 
 namespace UCB_Hold.Server.Modules.Usuarios.Infrastructure;
 
-public sealed class CodigoAutenticacionRepository
+public sealed class CodigoAutenticacionRepository(ApplicationDbContext dbContext) : ICodigoAutenticacionRepository
 {
-    private readonly ApplicationDbContext _dbContext;
-
-    public CodigoAutenticacionRepository(ApplicationDbContext dbContext) => _dbContext = dbContext;
-
     public async Task Create(CodigoAutenticacion code, CancellationToken cancellationToken)
     {
-        if (_dbContext.Database.IsRelational())
-            await _dbContext.CodigosAutenticacion
-                .Where(item => item.Usado || item.Expira <= DateTime.UtcNow)
-                .ExecuteDeleteAsync(cancellationToken);
-        else
-            _dbContext.CodigosAutenticacion.RemoveRange(
-                _dbContext.CodigosAutenticacion.Where(item => item.Usado || item.Expira <= DateTime.UtcNow)
-            );
-
-        _dbContext.CodigosAutenticacion.Add(code);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await dbContext.DeleteWhere(
+            dbContext.CodigosAutenticacion.Where(item => item.Usado || item.Expira <= DateTime.UtcNow),
+            cancellationToken
+        );
+        dbContext.CodigosAutenticacion.Add(code);
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     public Task<CodigoAutenticacion?> GetActive(string hash, CancellationToken cancellationToken) =>
-        _dbContext.CodigosAutenticacion.AsNoTracking().FirstOrDefaultAsync(
-            code => code.Hash == hash && !code.Usado && code.Expira > DateTime.UtcNow,
+        Active(hash).AsNoTracking().FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<bool> Consume(string hash, CancellationToken cancellationToken) =>
+        await dbContext.UpdateWhere(
+            Active(hash),
+            update => update.SetProperty(code => code.Usado, true),
+            code => code.Usado = true,
             cancellationToken
+        ) == 1;
+
+    private IQueryable<CodigoAutenticacion> Active(string hash) =>
+        dbContext.CodigosAutenticacion.Where(code =>
+            code.Hash == hash && !code.Usado && code.Expira > DateTime.UtcNow
         );
-
-    public async Task<bool> Consume(string hash, CancellationToken cancellationToken)
-    {
-        if (!_dbContext.Database.IsRelational())
-        {
-            var code = await _dbContext.CodigosAutenticacion.FirstOrDefaultAsync(
-                item => item.Hash == hash && !item.Usado && item.Expira > DateTime.UtcNow,
-                cancellationToken
-            );
-            if (code == null)
-                return false;
-            code.Usado = true;
-            await _dbContext.SaveChangesAsync(cancellationToken);
-            return true;
-        }
-
-        return await _dbContext.CodigosAutenticacion
-            .Where(code => code.Hash == hash && !code.Usado && code.Expira > DateTime.UtcNow)
-            .ExecuteUpdateAsync(update => update.SetProperty(code => code.Usado, true), cancellationToken) == 1;
-    }
 }

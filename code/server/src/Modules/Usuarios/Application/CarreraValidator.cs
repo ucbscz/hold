@@ -1,12 +1,10 @@
 using FluentValidation;
-using Microsoft.EntityFrameworkCore;
-using UCB_Hold.Server.Shared.Persistence;
 
 namespace UCB_Hold.Server.Modules.Usuarios.Application;
 
 public class CarreraValidator : AbstractValidator<CarreraDto>
 {
-    public CarreraValidator(ApplicationDbContext dbContext)
+    public CarreraValidator(ICarreraConsultas carreras)
     {
         RuleFor(carrera => carrera.Nombre).NotEmpty().WithMessage("Nombre requerido");
 
@@ -14,13 +12,8 @@ public class CarreraValidator : AbstractValidator<CarreraDto>
             .MustAsync(
                 async (dto, cancellationToken) =>
                 {
-                    var existing = await dbContext
-                        .Carreras.AsNoTracking()
-                        .FirstOrDefaultAsync(
-                            c => c.Nombre == dto.Nombre && !c.EstadoEliminado,
-                            cancellationToken
-                        );
-                    return existing == null || existing.Id == dto.Id;
+                    var existingId = await carreras.FindIdByName(dto.Nombre!, cancellationToken);
+                    return existingId == null || existingId == dto.Id;
                 }
             )
             .When(carrera => !string.IsNullOrEmpty(carrera.Nombre))
@@ -35,10 +28,8 @@ public class CarreraValidator : AbstractValidator<CarreraDto>
 
         RuleFor(carrera => carrera)
             .MustAsync(
-                (dto, cancellationToken) =>
-                    dbContext
-                        .Carreras.AsNoTracking()
-                        .AllAsync(c => c.Codigo != dto.Codigo || c.Id == dto.Id, cancellationToken)
+                async (dto, cancellationToken) =>
+                    !await carreras.CodigoEnUso(dto.Codigo!, dto.Id, cancellationToken)
             )
             .When(carrera => !string.IsNullOrEmpty(carrera.Codigo))
             .WithMessage("Ya existe una carrera con ese código");

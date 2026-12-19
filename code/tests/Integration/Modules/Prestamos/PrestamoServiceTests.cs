@@ -1,23 +1,18 @@
 using FluentAssertions;
-using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using UCB_Hold.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
-using Microsoft.AspNetCore.DataProtection;
-using Microsoft.Extensions.Logging.Abstractions;
 using UCB_Hold.Server.Modules.Auditoria.Application;
-using UCB_Hold.Server.Modules.Auditoria.Infrastructure;
 using UCB_Hold.Server.Modules.Configuracion.Application;
 using UCB_Hold.Server.Modules.Configuracion.Infrastructure;
 using UCB_Hold.Server.Modules.Inventario.Domain;
 using UCB_Hold.Server.Modules.Notificaciones.Application;
-using UCB_Hold.Server.Modules.Notificaciones.Infrastructure;
 using UCB_Hold.Server.Modules.Prestamos.Application;
 using UCB_Hold.Server.Modules.Prestamos.Domain;
 using UCB_Hold.Server.Modules.Prestamos.Infrastructure;
 using UCB_Hold.Server.Modules.Usuarios.Application;
 using UCB_Hold.Server.Modules.Usuarios.Domain;
-using UCB_Hold.Server.Modules.Usuarios.Infrastructure;
 using UCB_Hold.Server.Shared.Persistence;
 using UCB_Hold.Server.Shared.Security;
 namespace UCB_Hold.Tests.Integration.Modules.Prestamos;
@@ -28,78 +23,17 @@ internal class PrestamoServiceTests : ServiceTest<PrestamoService>
     private const string Carnet = "U001";
     private const int GrupoId = 1;
     private const int EquipoId = 1;
-    private readonly SensitiveDataProtector _sensitiveData = new(
-        new EphemeralDataProtectionProvider(),
-        TestBranding.DataProtectionOptions,
-        NullLogger<SensitiveDataProtector>.Instance
-    );
+    private readonly SensitiveDataProtector _sensitiveData = PrestamosTestHost.DataProtector();
 
     private CambioEstadoPrestamoService Estados { get; set; } = null!;
     private PrestamoConsultaService Consultas { get; set; } = null!;
 
     protected override PrestamoService CreateService(ApplicationDbContext db)
     {
-        var configRepo = new ConfiguracionRepository(db, Cache);
-        var mapper = new PrestamoMapper();
-        var queries = new PrestamoReadRepository(db);
-        var states = new PrestamoEstadoRepository(db);
-        var availability = new PrestamoDisponibilidadRepository(db);
-        var repo = new PrestamoRepository(
-            db,
-            mapper,
-            new ContractHtmlProcessor(),
-            queries,
-            availability,
-            _sensitiveData
-        );
-        var validator = new PrestamoValidator(db, TestBranding.Horario, configRepo);
-
-        var audit = new AuditLogService(
-            new AuditLogRepository(db, []),
-            new HttpContextAccessor(),
-            new UsuarioReadRepository(db)
-        );
-        var notifications = new NotificacionService(new NotificacionRepository(db), new UsuarioReadRepository(db));
-        var userQueries = new UsuarioReadRepository(db);
-        var userRepository = new UsuarioRepository(db, new UsuarioMapper(), userQueries, [new PrestamosDeUsuarioEliminado(db)]);
-        var availabilityRepository = new AvisoDisponibilidadService(
-            new AvisoDisponibilidadRepository(db),
-            configRepo,
-            TestBranding.Horario,
-            availability,
-            notifications
-        );
-        var contractHtml = new ContractHtmlProcessor();
-        var configuration = new ConfiguracionService(
-            configRepo,
-            new ConfiguracionValidator(),
-            new ConfiguracionMapper(),
-            _sensitiveData
-        );
-
-        Consultas = new PrestamoConsultaService(queries);
-        Estados = new CambioEstadoPrestamoService(
-            repo,
-            queries,
-            availability,
-            audit,
-            userRepository,
-            availabilityRepository,
-            configRepo,
-            new RetornoEquiposService(states, TestBranding.Labels),
-            new NotificacionPrestamoService(notifications)
-        );
-
-        return new PrestamoService(
-            repo,
-            mapper,
-            validator,
-            audit,
-            notifications,
-            queries,
-            configuration,
-            contractHtml
-        );
+        var services = PrestamosTestHost.Build(db, Cache, _sensitiveData);
+        Consultas = services.GetRequiredService<PrestamoConsultaService>();
+        Estados = services.GetRequiredService<CambioEstadoPrestamoService>();
+        return services.GetRequiredService<PrestamoService>();
     }
 
     [SetUp]
@@ -143,7 +77,7 @@ internal class PrestamoServiceTests : ServiceTest<PrestamoService>
     [Test]
     public async Task QueryPage_LimitsLoansBeforeLoadingEquipmentDetails()
     {
-        var loans = Enumerable.Range(1, PrestamoReadRepository.MaxPageSize + 1)
+        var loans = Enumerable.Range(1, ConsultaPrestamos.MaxPageSize + 1)
             .Select(index => new Prestamo
             {
                 Carnet = Carnet,
@@ -160,12 +94,12 @@ internal class PrestamoServiceTests : ServiceTest<PrestamoService>
         var secondPage = await queries.GetPage(
             null,
             null,
-            PrestamoReadRepository.MaxPageSize,
-            PrestamoReadRepository.MaxPageSize
+            ConsultaPrestamos.MaxPageSize,
+            ConsultaPrestamos.MaxPageSize
         );
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Should().HaveCount(PrestamoReadRepository.MaxPageSize);
+        result.Value.Should().HaveCount(ConsultaPrestamos.MaxPageSize);
         result.Value.Max(loan => loan.Id).Should().Be(Db.Prestamos.Max(loan => loan.Id));
         secondPage.Should().ContainSingle();
     }

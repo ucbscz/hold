@@ -44,6 +44,73 @@ internal sealed class DataProtectionConfigurationTests
     }
 
     [Test]
+    public void Configure_DevelopmentPersistentKeysWithoutCertificate_DoesNotThrow()
+    {
+        var action = () => Configure(
+            Environments.Development,
+            new() { ["DataProtection:KeysPath"] = Path.GetTempPath() }
+        );
+
+        action.Should().NotThrow();
+    }
+
+    [Test]
+    public void Configure_MissingSecretFiles_Throws()
+    {
+        var action = () => Configure(
+            Environments.Production,
+            new()
+            {
+                ["DataProtection:KeysPath"] = Path.GetTempPath(),
+                ["DataProtection:CertificatePath"] = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pfx"),
+                ["DataProtection:CertificatePasswordFile"] = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".txt"),
+            }
+        );
+
+        action.Should().Throw<InvalidOperationException>().WithMessage("Data Protection secret files were not found.");
+    }
+
+    [Test]
+    public void Configure_EmptyCertificatePassword_Throws()
+    {
+        var directory = Directory.CreateTempSubdirectory("data-protection-");
+        try
+        {
+            var certificatePath = Path.Combine(directory.FullName, "protection.pfx");
+            var passwordPath = Path.Combine(directory.FullName, "password.txt");
+            File.WriteAllBytes(certificatePath, [1]);
+            File.WriteAllText(passwordPath, "  ");
+
+            var action = () => Configure(
+                Environments.Production,
+                new()
+                {
+                    ["DataProtection:KeysPath"] = directory.FullName,
+                    ["DataProtection:CertificatePath"] = certificatePath,
+                    ["DataProtection:CertificatePasswordFile"] = passwordPath,
+                }
+            );
+
+            action.Should().Throw<InvalidOperationException>().WithMessage("The Data Protection certificate password is empty.");
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    private static void Configure(string environmentName, Dictionary<string, string?> settings)
+    {
+        var environment = new Mock<IWebHostEnvironment>();
+        environment.SetupGet(item => item.EnvironmentName).Returns(environmentName);
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(IdentitySettings.Concat(settings))
+            .Build();
+
+        DataProtectionConfiguration.Configure(new ServiceCollection(), configuration, environment.Object);
+    }
+
+    [Test]
     public void Configure_WithoutPersistentPath_UsesFrameworkDefaults()
     {
         var services = new ServiceCollection();

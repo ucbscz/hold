@@ -22,4 +22,15 @@ public class ComentarioEquipo : Entity
 
     [ForeignKey("CarnetUsuario")]
     public Usuario? Usuario { get; set; }
+
+    public void ToggleLike(string carnet)
+    {
+        var likedBy = LikesComentario.Parse(LikedBy);
+
+        if (!likedBy.Add(carnet))
+            likedBy.Remove(carnet);
+
+        LikedBy = LikesComentario.Join(likedBy);
+        Likes = likedBy.Count;
+    }
 }

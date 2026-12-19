@@ -1,7 +1,5 @@
 using FluentValidation;
-using Microsoft.EntityFrameworkCore;
 using UCB_Hold.Server.Modules.Usuarios.Domain;
-using UCB_Hold.Server.Shared.Persistence;
 using UCB_Hold.Server.Shared.Security;
 
 namespace UCB_Hold.Server.Modules.Usuarios.Application;
@@ -15,14 +13,14 @@ public class UsuarioValidator : AbstractValidator<UsuarioDto>
         .Select(rol => rol.ToLowerInvariant())
         .ToArray();
 
-    public UsuarioValidator(ApplicationDbContext dbContext, InstitutionalEmailPolicy institutionalEmail)
+    public UsuarioValidator(ICarreraConsultas carreras, InstitutionalEmailPolicy institutionalEmail)
     {
         AddIdentityRules();
         AddEmailRules(institutionalEmail);
         AddPasswordRules();
         AddContactRules();
         AddImageRules();
-        AddCarreraRules(dbContext);
+        AddCarreraRules(carreras);
     }
 
     private void AddIdentityRules()
@@ -114,16 +112,10 @@ public class UsuarioValidator : AbstractValidator<UsuarioDto>
             .WithMessage("La firma debe ser JPG, PNG o WebP de hasta 1 MB");
     }
 
-    private void AddCarreraRules(ApplicationDbContext dbContext)
+    private void AddCarreraRules(ICarreraConsultas carreras)
     {
         RuleFor(usuario => usuario.IdCarrera)
-            .MustAsync(
-                async (id, cancellationToken) =>
-                    await dbContext.Carreras.AnyAsync(
-                        c => c.Id == id && !c.EstadoEliminado,
-                        cancellationToken
-                    )
-            )
+            .MustAsync((id, cancellationToken) => carreras.Exists(id ?? 0, cancellationToken))
             .When(usuario => (usuario.IdCarrera ?? 0) > 0)
             .WithMessage("Carrera no existe");
     }

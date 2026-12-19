@@ -1,46 +1,21 @@
-using System.Globalization;
-using UCB_Hold.Server.Modules.Auditoria.Application;
 using UCB_Hold.Server.Modules.Inventario.Application;
-using UCB_Hold.Server.Modules.Inventario.Domain;
-using UCB_Hold.Server.Modules.Mantenimientos.Infrastructure;
 
 namespace UCB_Hold.Server.Modules.Mantenimientos.Application;
 
 public sealed class EstadoMantenimientoService
 {
-    private readonly MantenimientoRepository _repository;
-    private readonly AuditLogService _audit;
-    private readonly EquipmentLabels _labels;
+    private readonly IMantenimientoRepository _repository;
+    private readonly IEstadoEquiposPorMantenimiento _estados;
 
-    public EstadoMantenimientoService(
-        MantenimientoRepository repository,
-        AuditLogService audit,
-        EquipmentLabels labels
-    )
+    public EstadoMantenimientoService(IMantenimientoRepository repository, IEstadoEquiposPorMantenimiento estados)
     {
         _repository = repository;
-        _audit = audit;
-        _labels = labels;
+        _estados = estados;
     }
 
     public async Task Execute(CancellationToken cancellationToken)
     {
-        var changes = await _repository.SyncEquipmentStates(DateTime.UtcNow, cancellationToken);
-
-        if (changes.Count == 0)
-            return;
-
-        await _audit.LogMany(
-            changes
-                .Select(change => new AuditEntry(
-                    AuditAccion.Editar,
-                    nameof(Equipo),
-                    change.Id.ToString(CultureInfo.InvariantCulture),
-                    change.Estado == EstadoEquipo.EnMantenimiento
-                        ? $"Equipo {_labels.InternalCode(change.CodigoImt)} ingresó automáticamente a mantenimiento"
-                        : $"Equipo {_labels.InternalCode(change.CodigoImt)} finalizó su mantenimiento y volvió a operativo"
-                ))
-                .ToList()
-        );
+        var enMantenimiento = await _repository.EquiposEnMantenimiento(DateTime.UtcNow, cancellationToken);
+        await _estados.Sincronizar(enMantenimiento, cancellationToken);
     }
 }

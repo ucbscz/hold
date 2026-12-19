@@ -23,6 +23,9 @@ public sealed class HorarioReserva
             && DentroHorario(finLocal, config, true, mismoDia);
     }
 
+    public bool MismoDia(DateTime inicio, DateTime fin) =>
+        _clock.ToLocal(inicio).Date == _clock.ToLocal(fin).Date;
+
     private static bool DentroHorario(
         DateTime fecha,
         ConfiguracionSistema config,
@@ -30,18 +33,34 @@ public sealed class HorarioReserva
         bool mismoDia
     )
     {
-        var horario = config.Horarios.FirstOrDefault(h => h.Fecha == DateOnly.FromDateTime(fecha))
-            ?? config.Horarios.FirstOrDefault(h => h.Fecha == null && h.DiaSemana == (int)fecha.DayOfWeek);
-        var abierto = horario?.Abierto ?? fecha.DayOfWeek != DayOfWeek.Sunday;
-        var inicio = horario?.InicioMinutos ?? config.HorarioInicioMinutos;
-        var fin = horario?.FinMinutos ?? config.HorarioFinMinutos;
+        var (abierto, inicio, fin) = HorarioDelDia(fecha, config);
         var minutos = fecha.TimeOfDay.TotalMinutes;
-        var limiteInicio = mismoDia ? fin - config.TiempoMinimoReservaMinutos : fin;
         return abierto
             && minutos >= inicio
-            && (devolucion ? minutos <= fin : mismoDia ? minutos <= limiteInicio : minutos < limiteInicio);
+            && AntesDelCierre(minutos, fin, config.TiempoMinimoReservaMinutos, devolucion, mismoDia);
     }
 
-    public bool MismoDia(DateTime inicio, DateTime fin) =>
-        _clock.ToLocal(inicio).Date == _clock.ToLocal(fin).Date;
+    private static (bool Abierto, int Inicio, int Fin) HorarioDelDia(DateTime fecha, ConfiguracionSistema config)
+    {
+        var horario = config.Horarios.FirstOrDefault(h => h.Fecha == DateOnly.FromDateTime(fecha))
+            ?? config.Horarios.FirstOrDefault(h => h.Fecha == null && h.DiaSemana == (int)fecha.DayOfWeek);
+
+        return horario == null
+            ? (fecha.DayOfWeek != DayOfWeek.Sunday, config.HorarioInicioMinutos, config.HorarioFinMinutos)
+            : (horario.Abierto, horario.InicioMinutos, horario.FinMinutos);
+    }
+
+    private static bool AntesDelCierre(
+        double minutos,
+        int fin,
+        int tiempoMinimo,
+        bool devolucion,
+        bool mismoDia
+    )
+    {
+        if (devolucion)
+            return minutos <= fin;
+
+        return mismoDia ? minutos <= fin - tiempoMinimo : minutos < fin;
+    }
 }

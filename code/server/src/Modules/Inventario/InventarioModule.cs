@@ -4,6 +4,7 @@ using UCB_Hold.Server.Modules.Inventario.Application;
 using UCB_Hold.Server.Modules.Inventario.Domain;
 using UCB_Hold.Server.Modules.Inventario.Infrastructure;
 using UCB_Hold.Server.Shared.Kernel;
+using UCB_Hold.Server.Shared.Persistence;
 using UCB_Hold.Server.Shared.Search;
 
 namespace UCB_Hold.Server.Modules.Inventario;
@@ -31,27 +32,31 @@ public static class InventarioModule
     private static void AddRepositories(IServiceCollection services)
     {
         services.AddScoped<IAuditEntityNames, InventarioAuditNames>();
+        services.AddScoped<IReferenciasInventario, ReferenciasInventario>();
         services.AddScoped<EquipoRepository>();
-        services.AddScoped<AccesorioRepository>();
-        services.AddScoped<GrupoEquipoRepository>();
-        services.AddScoped<GaveteroRepository>();
-        services.AddScoped<ComponenteRepository>();
-        services.AddScoped<ComentarioEquipoRepository>();
-        services.AddScoped<Repository<Categoria, CategoriaDto>>();
-        services.AddScoped<Repository<Mueble, MuebleDto>>();
+        services.AddScoped<IEquipoRepository>(sp => sp.GetRequiredService<EquipoRepository>());
+        services.AddScoped<IEquipoConsultas, EquipoConsultas>();
+        services.AddScoped<IGrupoEquipoRepository, GrupoEquipoRepository>();
+        services.AddScoped<IGaveteroRepository, GaveteroRepository>();
+        services.AddScoped<IComentarioEquipoRepository, ComentarioEquipoRepository>();
+        services.AddCrud<Categoria, CategoriaDto>();
+        services.AddCrud<Mueble, MuebleDto>();
+        services.AddCrud<Accesorio, AccesorioDto, AccesorioRepository>();
+        services.AddCrud<Componente, ComponenteDto, ComponenteRepository>();
+        services
+            .AddHttpClient<IProductPageFetcher, ProductPageFetcher>()
+            .ConfigurePrimaryHttpMessageHandler(PublicAddressConnector.CreateHandler);
     }
 
     private static void AddServices(IServiceCollection services)
     {
         services.AddScoped<EquipoService>();
         services.AddScoped<GrupoEquipoService>();
-        services.AddSingleton<GrupoEquipoImportacionService>();
+        services.AddScoped<GrupoEquipoBusqueda>();
+        services.AddScoped<GrupoEquipoImportacionService>();
         services.AddScoped<GaveteroService>();
         services.AddScoped<ComentarioEquipoService>();
-        services.AddScoped<Service<Categoria, Repository<Categoria, CategoriaDto>, CategoriaDto>>();
-        services.AddScoped<Service<Mueble, Repository<Mueble, MuebleDto>, MuebleDto>>();
-        services.AddScoped<Service<Accesorio, AccesorioRepository, AccesorioDto>>();
-        services.AddScoped<Service<Componente, ComponenteRepository, ComponenteDto>>();
+        services.AddScoped<IEstadoEquiposPorMantenimiento, EstadoEquiposPorMantenimiento>();
     }
 
     private static void AddMappers(IServiceCollection services)

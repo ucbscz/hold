@@ -1,5 +1,6 @@
 using Ardalis.Result;
 using Elastic.Clients.Elasticsearch;
+using Elastic.Clients.Elasticsearch.Core.Search;
 using Elastic.Clients.Elasticsearch.QueryDsl;
 
 namespace UCB_Hold.Server.Shared.Search;
@@ -42,13 +43,11 @@ public sealed class ElasticSearchIndex<TDocument> : ISearchIndex<TDocument>
         if (!response.IsValidResponse)
             return Result<IReadOnlyCollection<int>>.Error(response.DebugInformation);
 
-        IReadOnlyCollection<int> ids = response
-            .Hits.Select(hit => int.TryParse(hit.Id, out var id) ? id : 0)
-            .Where(id => id > 0)
-            .ToList();
-
-        return Result<IReadOnlyCollection<int>>.Success(ids);
+        return Result<IReadOnlyCollection<int>>.Success(DocumentIds(response.Hits));
     }
+
+    private static List<int> DocumentIds(IEnumerable<Hit<TDocument>> hits) =>
+        hits.Select(hit => int.TryParse(hit.Id, out var id) ? id : 0).Where(id => id > 0).ToList();
 
     private static void BuildTextQuery(QueryDescriptor<TDocument> clause, SearchQuery query)
     {

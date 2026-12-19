@@ -8,8 +8,10 @@ public static class AuditoriaModule
 {
     public static IServiceCollection AddAuditoriaModule(this IServiceCollection services)
     {
-        services.AddScoped<AuditLogRepository>();
-        services.AddScoped<AuditLogService>();
-        return services.AddScoped<IAuditTrail>(sp => sp.GetRequiredService<AuditLogService>());
+        services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+        services.AddScoped<AuditEntityNameResolver>();
+        services.AddScoped<AuditLogQueryService>();
+        services.AddScoped<IAuditLogger, AuditLogService>();
+        return services.AddScoped<IAuditTrail>(sp => sp.GetRequiredService<IAuditLogger>());
     }
 }

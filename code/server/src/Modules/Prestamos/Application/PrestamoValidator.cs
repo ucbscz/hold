@@ -1,9 +1,8 @@
 using FluentValidation;
-using Microsoft.EntityFrameworkCore;
 using UCB_Hold.Server.Modules.Configuracion.Application;
 using UCB_Hold.Server.Modules.Configuracion.Domain;
 using UCB_Hold.Server.Modules.Prestamos.Domain;
-using UCB_Hold.Server.Shared.Persistence;
+using UCB_Hold.Server.Modules.Usuarios.Application;
 
 namespace UCB_Hold.Server.Modules.Prestamos.Application;
 
@@ -12,14 +11,14 @@ public class PrestamoValidator : AbstractValidator<PrestamoDto>
     private readonly HorarioReserva _horario;
 
     public PrestamoValidator(
-        ApplicationDbContext dbContext,
+        IUsuarioConsultas usuarios,
         HorarioReserva horario,
         IConfiguracionProvider configRepository
     )
     {
         _horario = horario;
         AddDestinoRules();
-        AddUsuarioRules(dbContext);
+        AddUsuarioRules(usuarios);
         AddEquipoRules();
         AddFechaRules();
         AddHorarioRules(configRepository);
@@ -35,18 +34,12 @@ public class PrestamoValidator : AbstractValidator<PrestamoDto>
             .WithMessage("El uso interno en clases o laboratorio requiere devolución el mismo día");
     }
 
-    private void AddUsuarioRules(ApplicationDbContext dbContext) =>
+    private void AddUsuarioRules(IUsuarioConsultas usuarios) =>
         RuleFor(p => p.CarnetUsuario)
             .Cascade(CascadeMode.Stop)
             .NotEmpty()
             .WithMessage("Carnet de usuario requerido")
-            .MustAsync(
-                async (carnet, cancellationToken) =>
-                    await dbContext.Usuarios.AnyAsync(
-                        u => u.Carnet == carnet && !u.EstadoEliminado,
-                        cancellationToken
-                    )
-            )
+            .MustAsync((carnet, cancellationToken) => usuarios.ExisteActivo(carnet!, cancellationToken))
             .WithMessage("Usuario no existe o está inactivo");
 
     private void AddEquipoRules()

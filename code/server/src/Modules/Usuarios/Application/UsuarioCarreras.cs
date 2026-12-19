@@ -1,21 +1,24 @@
-using UCB_Hold.Server.Modules.Usuarios.Infrastructure;
+using UsuarioEntity = UCB_Hold.Server.Modules.Usuarios.Domain.Usuario;
 
 namespace UCB_Hold.Server.Modules.Usuarios.Application;
 
-public sealed class UsuarioCarreras
+public sealed class UsuarioCarreras(ICarreraConsultas carreras, UsuarioMapper mapper)
 {
-    private readonly UsuarioReadRepository _queries;
-
-    public UsuarioCarreras(UsuarioReadRepository queries) => _queries = queries;
-
     public async Task Resolve(UsuarioDto dto, CancellationToken cancellationToken)
     {
         if ((dto.IdCarrera ?? 0) > 0 || string.IsNullOrWhiteSpace(dto.CarreraNombre))
             return;
 
-        dto.IdCarrera = await _queries.FindCarreraIdByName(dto.CarreraNombre, cancellationToken);
+        dto.IdCarrera = await carreras.FindIdByName(dto.CarreraNombre, cancellationToken);
     }
 
     public Task<string?> Nombre(int idCarrera, CancellationToken cancellationToken) =>
-        _queries.GetCarreraName(idCarrera, cancellationToken);
+        carreras.GetName(idCarrera, cancellationToken);
+
+    public async Task<UsuarioDto> ToDto(UsuarioEntity user, CancellationToken cancellationToken)
+    {
+        var dto = mapper.ToDto(user);
+        dto.CarreraNombre = await Nombre(user.IdCarrera, cancellationToken);
+        return dto;
+    }
 }

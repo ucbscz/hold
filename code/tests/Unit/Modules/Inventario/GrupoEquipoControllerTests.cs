@@ -12,19 +12,15 @@ namespace UCB_Hold.Tests.Unit.Modules.Inventario;
 public class GrupoEquipoControllerTests
 {
     private Mock<GrupoEquipoService> _serviceMock = null!;
-    private Mock<ComentarioEquipoService> _comentariosMock = null!;
+    private Mock<GrupoEquipoBusqueda> _busquedaMock = null!;
     private GrupoEquipoController _controller = null!;
 
     [SetUp]
     public void SetUp()
     {
-        _serviceMock = new Mock<GrupoEquipoService>(null!, null!, null!, null!, null!, null!);
-        _comentariosMock = new Mock<ComentarioEquipoService>(null!, null!);
-        _controller = new GrupoEquipoController(
-            _serviceMock.Object,
-            _comentariosMock.Object,
-            new GrupoEquipoImportacionService()
-        );
+        _serviceMock = new Mock<GrupoEquipoService>(null!, null!, null!, null!, null!);
+        _busquedaMock = new Mock<GrupoEquipoBusqueda>(null!, null!, null!);
+        _controller = new GrupoEquipoController(_serviceMock.Object, _busquedaMock.Object);
     }
 
     [Test]
@@ -95,7 +91,7 @@ public class GrupoEquipoControllerTests
     public async Task GetAll_WithSearchParams_ReturnsOk()
     {
         var data = new List<GrupoEquipoDto> { new GrupoEquipoDto { Id = 1, Nombre = "Osciloscopio" } };
-        _serviceMock.Setup(s => s.Search("Osci", null)).ReturnsAsync(Result<List<GrupoEquipoDto>>.Success(data));
+        _busquedaMock.Setup(s => s.Search("Osci", null)).ReturnsAsync(Result<List<GrupoEquipoDto>>.Success(data));
 
         var result = await _controller.GetAll("Osci", null);
 
@@ -107,7 +103,11 @@ public class GrupoEquipoControllerTests
     [Test]
     public async Task Importar_PrivateAddress_ReturnsBadRequest()
     {
-        var result = await _controller.Importar(
+        var controller = new GrupoEquipoImportacionController(
+            new GrupoEquipoImportacionService(Mock.Of<IProductPageFetcher>())
+        );
+
+        var result = await controller.Importar(
             new GrupoEquipoImportacionSolicitudDto { Url = "https://127.0.0.1/producto" },
             CancellationToken.None
         );

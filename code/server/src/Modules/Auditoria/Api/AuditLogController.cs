@@ -10,9 +10,9 @@ namespace UCB_Hold.Server.Modules.Auditoria.Api;
 [Route("api/auditoria")]
 public class AuditLogController : ApiController
 {
-    private readonly AuditLogService _service;
+    private readonly AuditLogQueryService _service;
 
-    public AuditLogController(AuditLogService service) => _service = service;
+    public AuditLogController(AuditLogQueryService service) => _service = service;
 
     [HttpGet]
     public async Task<IActionResult> GetAll(

@@ -1,8 +1,7 @@
-using System.Globalization;
 using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
 using MantenimientoEntity = UCB_Hold.Server.Modules.Mantenimientos.Domain.Mantenimiento;
-using UCB_Hold.Server.Modules.Inventario.Domain;
+using UCB_Hold.Server.Modules.Inventario.Application;
 using UCB_Hold.Server.Modules.Mantenimientos.Application;
 using UCB_Hold.Server.Modules.Mantenimientos.Domain;
 using UCB_Hold.Server.Shared.Kernel;
@@ -10,16 +9,16 @@ using UCB_Hold.Server.Shared.Persistence;
 
 namespace UCB_Hold.Server.Modules.Mantenimientos.Infrastructure;
 
-public class MantenimientoRepository : Repository<MantenimientoEntity, MantenimientoDto>
+public class MantenimientoRepository : Repository<MantenimientoEntity, MantenimientoDto>, IMantenimientoRepository
 {
-    private readonly IOcupacionPorPrestamos _prestamos;
+    private readonly IEquipoConsultas _equipos;
 
     public MantenimientoRepository(
         ApplicationDbContext dbContext,
-        MantenimientoMapper mapper,
-        IOcupacionPorPrestamos prestamos
+        IMapper<MantenimientoEntity, MantenimientoDto> mapper,
+        IEquipoConsultas equipos
     )
-        : base(dbContext, mapper) => _prestamos = prestamos;
+        : base(dbContext, mapper) => _equipos = equipos;
 
     public override async Task<Result<List<MantenimientoDto>>> GetAll()
     {
@@ -33,52 +32,18 @@ public class MantenimientoRepository : Repository<MantenimientoEntity, Mantenimi
                 on mantenimiento.Id equals detalle.IdMantenimiento
                 into detalleJoin
             from detalle in detalleJoin.DefaultIfEmpty()
-            join equipo in DbContext.Equipos.AsNoTracking()
-                on detalle.IdEquipo equals equipo.Id
-                into equipoJoin
-            from equipo in equipoJoin.DefaultIfEmpty()
-            join grupo in DbContext.GruposEquipos.AsNoTracking()
-                on equipo.IdGrupoEquipo equals grupo.Id
-                into grupoJoin
-            from grupo in grupoJoin.DefaultIfEmpty()
-            select new MantenimientoRow
+            select new MantenimientoFila
             {
                 Mantenimiento = mantenimiento,
                 NombreEmpresa = empresa != null ? empresa.Nombre : null,
                 TipoMantenimiento = detalle != null ? detalle.TipoMantenimiento : null,
-                CodigoImt = equipo != null ? (int?)equipo.CodigoImt : null,
-                NombreGrupo = grupo != null ? grupo.Nombre : null,
+                IdEquipo = detalle != null ? (int?)detalle.IdEquipo : null,
                 DescripcionEquipo = detalle != null ? detalle.Descripcion : null,
             }
         ).ToListAsync();
 
-        return Result<List<MantenimientoDto>>.Success(rows.Select(ToDto).ToList());
-    }
-
-    private static MantenimientoDto ToDto(MantenimientoRow row) =>
-        new()
-        {
-            Id = row.Mantenimiento.Id,
-            IdEmpresa = row.Mantenimiento.IdEmpresa,
-            NombreEmpresaMantenimiento = row.NombreEmpresa,
-            FechaMantenimiento = row.Mantenimiento.FechaMantenimiento,
-            FechaFinalMantenimiento = row.Mantenimiento.FechaFinalMantenimiento,
-            Costo = row.Mantenimiento.Costo,
-            Descripcion = row.Mantenimiento.Descripcion,
-            TipoMantenimiento = row.TipoMantenimiento,
-            CodigoImtEquipo = row.CodigoImt?.ToString(CultureInfo.InvariantCulture),
-            NombreGrupoEquipo = row.NombreGrupo,
-            DescripcionEquipo = row.DescripcionEquipo,
-        };
-
-    private sealed class MantenimientoRow
-    {
-        public required MantenimientoEntity Mantenimiento { get; init; }
-        public string? NombreEmpresa { get; init; }
-        public string? TipoMantenimiento { get; init; }
-        public int? CodigoImt { get; init; }
-        public string? NombreGrupo { get; init; }
-        public string? DescripcionEquipo { get; init; }
+        var equipos = await _equipos.Resumenes(rows.Select(row => row.IdEquipo).OfType<int>().Distinct().ToList());
+        return Result<List<MantenimientoDto>>.Success(rows.ConvertAll(row => row.ToDto(equipos)));
     }
 
     public override async Task<Result<MantenimientoDto>> Get(int id)
@@ -102,34 +67,16 @@ public class MantenimientoRepository : Repository<MantenimientoEntity, Mantenimi
             }
         ).FirstOrDefaultAsync();
 
-        return dto == null
-            ? Result<MantenimientoDto>.NotFound()
-            : Result<MantenimientoDto>.Success(dto);
+        return dto == null ? Result<MantenimientoDto>.NotFound() : Result<MantenimientoDto>.Success(dto);
     }
 
-    protected override async Task CascadeDelete(MantenimientoEntity mantenimiento) =>
-        await CascadeLeaf<DetalleMantenimiento>(d => d.IdMantenimiento == mantenimiento.Id);
-
-    public async Task<bool> HasScheduleConflict(
-        IReadOnlyCollection<int> codigosImt,
+    public Task<bool> HayMantenimientoEnRango(
+        IReadOnlyCollection<int> equipoIds,
         DateTime start,
         DateTime end,
-        int? excludedMaintenanceId = null
-    )
-    {
-        if (codigosImt.Count == 0)
-            return false;
-
-        var equipmentIds = DbContext
-            .Equipos.Where(equipment =>
-                codigosImt.Contains(equipment.CodigoImt) && !equipment.EstadoEliminado
-            )
-            .Select(equipment => equipment.Id);
-
-        if (await _prestamos.HayPrestamoEnRango(codigosImt, start, end))
-            return true;
-
-        return await DbContext
+        int? excludedMaintenanceId
+    ) =>
+        DbContext
             .DetallesMantenimientos.Join(
                 DbContext.Mantenimientos,
                 detail => detail.IdMantenimiento,
@@ -137,93 +84,28 @@ public class MantenimientoRepository : Repository<MantenimientoEntity, Mantenimi
                 (detail, maintenance) => new { Detail = detail, Maintenance = maintenance }
             )
             .AnyAsync(item =>
-                equipmentIds.Contains(item.Detail.IdEquipo)
+                equipoIds.Contains(item.Detail.IdEquipo)
                 && item.Maintenance.Id != excludedMaintenanceId
                 && item.Maintenance.FechaMantenimiento < end
                 && item.Maintenance.FechaFinalMantenimiento > start
             );
-    }
 
-    public async Task AddDetalles(
-        int mantenimientoId,
-        int[] codigosImt,
-        string[]? tipos,
-        string[]? descripciones
-    )
+    public async Task AddDetalles(IReadOnlyCollection<DetalleMantenimiento> detalles)
     {
-        var equipoIdPorCodigo = await DbContext
-            .Equipos.Where(e => codigosImt.Contains(e.CodigoImt) && !e.EstadoEliminado)
-            .ToDictionaryAsync(e => e.CodigoImt, e => e.Id);
-
-        for (var i = 0; i < codigosImt.Length; i++)
-        {
-            if (!equipoIdPorCodigo.TryGetValue(codigosImt[i], out var equipoId))
-                continue;
-
-            DbContext.DetallesMantenimientos.Add(
-                new DetalleMantenimiento
-                {
-                    IdMantenimiento = mantenimientoId,
-                    IdEquipo = equipoId,
-                    TipoMantenimiento = tipos?.ElementAtOrDefault(i),
-                    Descripcion = descripciones?.ElementAtOrDefault(i),
-                    EstadoEliminado = false,
-                }
-            );
-        }
-
+        DbContext.DetallesMantenimientos.AddRange(detalles);
         await DbContext.SaveChangesAsync();
     }
 
-    public async Task ReplaceDetalles(
-        int mantenimientoId,
-        int[] codigosImt,
-        string[]? tipos,
-        string[]? descripciones
-    )
+    public async Task ReplaceDetalles(int mantenimientoId, IReadOnlyCollection<DetalleMantenimiento> detalles)
     {
-        var existing = DbContext.DetallesMantenimientos.Where(detail =>
-            detail.IdMantenimiento == mantenimientoId
+        DbContext.DetallesMantenimientos.RemoveRange(
+            DbContext.DetallesMantenimientos.Where(detail => detail.IdMantenimiento == mantenimientoId)
         );
-        DbContext.DetallesMantenimientos.RemoveRange(existing);
         await DbContext.SaveChangesAsync();
-        await AddDetalles(mantenimientoId, codigosImt, tipos, descripciones);
+        await AddDetalles(detalles);
     }
 
-    public async Task<List<(int Id, int CodigoImt, EstadoEquipo Estado)>> SyncEquipmentStates(
-        DateTime now,
-        CancellationToken cancellationToken = default
-    )
-    {
-        var activeEquipmentIds = await ActiveEquipmentIds(now, cancellationToken);
-        var changed = await DbContext
-            .Equipos.Where(equipment =>
-                !equipment.EstadoEliminado
-                && (
-                    (activeEquipmentIds.Contains(equipment.Id)
-                        && equipment.EstadoEquipo == EstadoEquipo.Operativo)
-                    || (!activeEquipmentIds.Contains(equipment.Id)
-                        && equipment.EstadoEquipo == EstadoEquipo.EnMantenimiento)
-                )
-            )
-            .ToListAsync(cancellationToken);
-
-        if (changed.Count == 0)
-            return [];
-
-        foreach (var equipment in changed)
-            equipment.EstadoEquipo = activeEquipmentIds.Contains(equipment.Id)
-                ? EstadoEquipo.EnMantenimiento
-                : EstadoEquipo.Operativo;
-
-        await DbContext.SaveChangesAsync(cancellationToken);
-
-        return changed
-            .Select(equipment => (equipment.Id, equipment.CodigoImt, equipment.EstadoEquipo))
-            .ToList();
-    }
-
-    private Task<List<int>> ActiveEquipmentIds(DateTime now, CancellationToken cancellationToken) =>
+    public Task<List<int>> EquiposEnMantenimiento(DateTime now, CancellationToken cancellationToken) =>
         (
             from detail in DbContext.DetallesMantenimientos.IgnoreQueryFilters()
             join maintenance in DbContext.Mantenimientos
@@ -235,4 +117,7 @@ public class MantenimientoRepository : Repository<MantenimientoEntity, Mantenimi
                 && maintenance.FechaFinalMantenimiento > now
             select detail.IdEquipo
         ).Distinct().ToListAsync(cancellationToken);
+
+    protected override async Task CascadeDelete(MantenimientoEntity mantenimiento) =>
+        await CascadeLeaf<DetalleMantenimiento>(d => d.IdMantenimiento == mantenimiento.Id);
 }

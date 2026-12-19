@@ -6,14 +6,12 @@ using UCB_Hold.Server.Shared.Security;
 namespace UCB_Hold.Server.Shared.Web;
 
 [Authorize]
-public abstract class CrudController<TEntity, TRepository, TDto> : ApiController
-    where TEntity : Entity
-    where TRepository : Repository<TEntity, TDto>
+public abstract class CrudController<TDto> : ApiController
     where TDto : class, IIdentifiedDto
 {
-    private readonly Service<TEntity, TRepository, TDto> _service;
+    private readonly ICrudService<TDto> _service;
 
-    protected CrudController(Service<TEntity, TRepository, TDto> service) => _service = service;
+    protected CrudController(ICrudService<TDto> service) => _service = service;
 
     [HttpGet]
     public virtual async Task<IActionResult> GetAll() => ToResponse(await _service.GetAll());

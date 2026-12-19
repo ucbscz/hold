@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using UCB_Hold.Server.Modules.Auditoria.Application;
+using UCB_Hold.Server.Modules.Auditoria.Infrastructure;
 using UCB_Hold.Server.Modules.Inventario.Application;
 using UCB_Hold.Server.Modules.Inventario.Domain;
 using UCB_Hold.Server.Shared.Persistence;
@@ -14,23 +15,23 @@ public sealed class InventarioAuditNames(ApplicationDbContext db, EquipmentLabel
         IReadOnlyCollection<string> ids
     )
     {
-        var numericIds = AuditEntityLabel.NumericIds(ids);
-        var found = entity switch
-        {
-            nameof(Ambiente) => await AuditEntityLabel.ByName(db.Ambientes, numericIds),
-            nameof(Procedencia) => await AuditEntityLabel.ByName(db.Procedencias, numericIds),
-            nameof(Categoria) => await AuditEntityLabel.ByName(db.Categorias, numericIds),
-            nameof(GrupoEquipo) => await AuditEntityLabel.ByName(db.GruposEquipos, numericIds),
-            nameof(Mueble) => await AuditEntityLabel.ByName(db.Muebles, numericIds),
-            nameof(Gavetero) => await AuditEntityLabel.ByName(db.Gaveteros, numericIds),
-            nameof(Accesorio) => await AuditEntityLabel.ByName(db.Accesorios, numericIds),
-            nameof(Componente) => await AuditEntityLabel.ByName(db.Componentes, numericIds),
-            nameof(Equipo) => await EquipmentNames(numericIds),
-            _ => null,
-        };
-
-        return found == null ? null : AuditEntityLabel.ToNames(found);
+        var lookup = Lookups().GetValueOrDefault(entity);
+        return lookup == null ? null : AuditEntityLabel.ToNames(await lookup(AuditEntityLabel.NumericIds(ids)));
     }
+
+    private Dictionary<string, Func<HashSet<int>, Task<List<AuditEntityLabel>>>> Lookups() =>
+        new()
+        {
+            [nameof(Ambiente)] = ids => AuditEntityLabels.ByName(db.Ambientes, ids),
+            [nameof(Procedencia)] = ids => AuditEntityLabels.ByName(db.Procedencias, ids),
+            [nameof(Categoria)] = ids => AuditEntityLabels.ByName(db.Categorias, ids),
+            [nameof(GrupoEquipo)] = ids => AuditEntityLabels.ByName(db.GruposEquipos, ids),
+            [nameof(Mueble)] = ids => AuditEntityLabels.ByName(db.Muebles, ids),
+            [nameof(Gavetero)] = ids => AuditEntityLabels.ByName(db.Gaveteros, ids),
+            [nameof(Accesorio)] = ids => AuditEntityLabels.ByName(db.Accesorios, ids),
+            [nameof(Componente)] = ids => AuditEntityLabels.ByName(db.Componentes, ids),
+            [nameof(Equipo)] = EquipmentNames,
+        };
 
     private Task<List<AuditEntityLabel>> EquipmentNames(HashSet<int> ids)
     {

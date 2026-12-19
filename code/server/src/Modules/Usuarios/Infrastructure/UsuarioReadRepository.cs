@@ -1,6 +1,5 @@
 using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
-using UsuarioEntity = UCB_Hold.Server.Modules.Usuarios.Domain.Usuario;
 using UCB_Hold.Server.Modules.Auditoria.Application;
 using UCB_Hold.Server.Modules.Notificaciones.Application;
 using UCB_Hold.Server.Modules.Usuarios.Application;
@@ -15,14 +14,13 @@ public sealed class UsuarioReadRepository
         IAuditActorDirectory,
         IDestinatariosAdministradores
 {
-    public const int MaxPageSize = Paginacion.MaxPageSize;
     private readonly ApplicationDbContext _dbContext;
 
     public UsuarioReadRepository(ApplicationDbContext dbContext) => _dbContext = dbContext;
 
     public async Task<Result<List<UsuarioDto>>> GetAll(
         CancellationToken cancellationToken = default
-    ) => await GetPage(1, MaxPageSize, cancellationToken);
+    ) => await GetPage(1, Paginacion.MaxPageSize, cancellationToken);
 
     public async Task<Result<List<UsuarioDto>>> GetPage(
         int page,
@@ -64,16 +62,6 @@ public sealed class UsuarioReadRepository
         return Result<List<UsuarioDto>>.Success(dtos);
     }
 
-    public Task<UsuarioEntity?> GetByCarnet(
-        string carnet,
-        CancellationToken cancellationToken = default
-    ) => _dbContext
-        .Usuarios.AsNoTracking()
-        .FirstOrDefaultAsync(
-            user => user.Carnet == carnet && !user.EstadoEliminado,
-            cancellationToken
-        );
-
     public async Task<string?> GetDisplayName(
         string carnet,
         CancellationToken cancellationToken = default
@@ -101,52 +89,6 @@ public sealed class UsuarioReadRepository
         );
     }
 
-    public Task<bool> ExistsByCarnet(
-        string carnet,
-        CancellationToken cancellationToken = default
-    ) => _dbContext.Usuarios.IgnoreQueryFilters().AnyAsync(
-        user => user.Carnet == carnet,
-        cancellationToken
-    );
-
-    public Task<bool> ExistsByEmail(
-        string email,
-        string? excludeCarnet = null,
-        CancellationToken cancellationToken = default
-    ) => _dbContext.Usuarios.IgnoreQueryFilters().AnyAsync(
-        user => user.Email == email && user.Carnet != excludeCarnet,
-        cancellationToken
-    );
-
-    public Task<bool> ExistsByTelefono(
-        string telefono,
-        string? excludeCarnet = null,
-        CancellationToken cancellationToken = default
-    ) => _dbContext
-        .Usuarios.IgnoreQueryFilters()
-        .AnyAsync(
-            user => user.Telefono == telefono && user.Carnet != excludeCarnet,
-            cancellationToken
-        );
-
-    public Task<int?> FindCarreraIdByName(
-        string name,
-        CancellationToken cancellationToken = default
-    ) => _dbContext
-        .Carreras.AsNoTracking()
-        .Where(career => career.Nombre == name && !career.EstadoEliminado)
-        .Select(career => (int?)career.Id)
-        .FirstOrDefaultAsync(cancellationToken);
-
-    public Task<string?> GetCarreraName(
-        int idCarrera,
-        CancellationToken cancellationToken = default
-    ) => _dbContext
-        .Carreras.AsNoTracking()
-        .Where(career => career.Id == idCarrera)
-        .Select(career => career.Nombre)
-        .FirstOrDefaultAsync(cancellationToken);
-
     public Task<List<string>> GetAdminCarnets(CancellationToken cancellationToken = default) =>
         _dbContext
             .Usuarios.AsNoTracking()
@@ -157,6 +99,15 @@ public sealed class UsuarioReadRepository
             .Select(user => user.Carnet)
             .ToListAsync(cancellationToken);
 
+    public Task<bool> EsAdministradorLaboratorioHabilitado(
+        string carnet,
+        CancellationToken cancellationToken = default
+    ) =>
+        _dbContext.Usuarios.AnyAsync(
+            user => user.Carnet == carnet && user.Rol == TipoUsuario.Administrador_Laboratorio && !user.Bloqueado,
+            cancellationToken
+        );
+
     public Task<List<string>> GetUnblockedCarnets(
         IReadOnlyCollection<string> carnets,
         CancellationToken cancellationToken = default
@@ -165,4 +116,16 @@ public sealed class UsuarioReadRepository
         .Where(user => carnets.Contains(user.Carnet) && !user.Bloqueado)
         .Select(user => user.Carnet)
         .ToListAsync(cancellationToken);
+
+    public Task<bool> ExisteActivo(string carnet, CancellationToken cancellationToken = default) =>
+        _dbContext.Usuarios.AnyAsync(user => user.Carnet == carnet && !user.EstadoEliminado, cancellationToken);
+
+    public Task<bool> EstaBloqueado(string carnet, CancellationToken cancellationToken = default) =>
+        _dbContext.Usuarios.AnyAsync(user => user.Carnet == carnet && user.Bloqueado, cancellationToken);
+
+    public Task<string?> GetMotivoBloqueo(string carnet, CancellationToken cancellationToken = default) =>
+        _dbContext.Usuarios
+            .Where(user => user.Carnet == carnet)
+            .Select(user => user.MotivoBloqueo)
+            .FirstOrDefaultAsync(cancellationToken);
 }

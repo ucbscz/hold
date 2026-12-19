@@ -4,6 +4,7 @@ using UCB_Hold.Tests.Helpers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using UCB_Hold.Server.Modules.Auditoria;
+using UCB_Hold.Server.Modules.Inventario;
 using UCB_Hold.Server.Modules.Auditoria.Application;
 using UCB_Hold.Server.Modules.Auditoria.Infrastructure;
 using UCB_Hold.Server.Modules.Inventario.Application;
@@ -20,42 +21,43 @@ using UCB_Hold.Server.Shared.Persistence;
 namespace UCB_Hold.Tests.Integration.Modules.Inventario;
 
 [TestFixture]
-internal class CatalogoInventarioTests : ServiceTest<CatalogoInventarioRepository<Ambiente>>
+internal class CatalogoInventarioTests : ServiceTest<ICrudService<CatalogoInventarioDto>>
 {
-    protected override CatalogoInventarioRepository<Ambiente> CreateService(ApplicationDbContext db) => new(db, new AmbienteMapper());
+    protected override ICrudService<CatalogoInventarioDto> CreateService(ApplicationDbContext db) =>
+        Catalog(db, CatalogosInventario.Ambientes);
 
     [Test]
     public async Task Create_TrimsAndRejectsDuplicateName()
     {
-        (await Sut.Create(new Ambiente { Nombre = " Laboratorio " })).IsSuccess.Should().BeTrue();
-        (await Sut.Create(new Ambiente { Nombre = "Laboratorio" })).Status.Should().Be(ResultStatus.Conflict);
+        (await Sut.Create(new CatalogoInventarioDto { Nombre = " Laboratorio " })).IsSuccess.Should().BeTrue();
+        (await Sut.Create(new CatalogoInventarioDto { Nombre = "Laboratorio" })).Status.Should().Be(ResultStatus.Conflict);
+        Db.ChangeTracker.Clear();
+        Db.Ambientes.Single().Nombre.Should().Be("Laboratorio");
     }
 
     [Test]
     public async Task Delete_RejectsCatalogAssignedToEquipment()
     {
-        var result = await Sut.Create(new Ambiente { Nombre = "Sala principal" });
+        var result = await Sut.Create(new CatalogoInventarioDto { Nombre = "Sala principal" });
         Db.Equipos.Add(new Equipo { Id = 1, IdAmbiente = result.Value.Id, CodigoImt = 1 });
         await Db.SaveChangesAsync();
         (await Sut.Delete(result.Value.Id!.Value)).Status.Should().Be(ResultStatus.Conflict);
     }
 
     [Test]
+    public async Task Delete_UnassignedProcedencia_Succeeds()
+    {
+        var procedencias = Catalog(Db, CatalogosInventario.Procedencias);
+        var result = await procedencias.Create(new CatalogoInventarioDto { Nombre = "Donación" });
+
+        (await procedencias.Delete(result.Value.Id!.Value)).IsSuccess.Should().BeTrue();
+    }
+
+    [Test]
     public async Task Services_ResolveAndListBothCatalogs()
     {
-        var services = new ServiceCollection();
-        services.AddSingleton(Db);
-        services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
-        services.AddSingleton(TestBranding.Labels);
-        services.AddScoped<IAuditActorDirectory, UsuarioReadRepository>();
-        services.AddAuditoriaModule();
-        services.AddInventoryCatalogs();
-        using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
-        using var scope = provider.CreateScope();
-        var ambientes = scope.ServiceProvider.GetRequiredService<Service<Ambiente, Repository<Ambiente, CatalogoInventarioDto>, CatalogoInventarioDto>>();
-        var procedencias = scope.ServiceProvider.GetRequiredService<Service<Procedencia, Repository<Procedencia, CatalogoInventarioDto>, CatalogoInventarioDto>>();
-        (await ambientes.GetAll()).IsSuccess.Should().BeTrue();
-        (await procedencias.GetAll()).IsSuccess.Should().BeTrue();
+        (await Sut.GetAll()).IsSuccess.Should().BeTrue();
+        (await Catalog(Db, CatalogosInventario.Procedencias).GetAll()).IsSuccess.Should().BeTrue();
     }
 
     [TestCase(TipoUsuario.Estudiante, false)]
@@ -65,7 +67,8 @@ internal class CatalogoInventarioTests : ServiceTest<CatalogoInventarioRepositor
     {
         Db.Usuarios.Add(new Usuario { Carnet = "123", Rol = rol, Bloqueado = bloqueado });
         await Db.SaveChangesAsync();
-        (await Sut.Create(new Ambiente { Nombre = "Sala", CarnetAdministrador = "123" })).Status.Should().Be(ResultStatus.Invalid);
+        (await Sut.Create(new CatalogoInventarioDto { Nombre = "Sala", CarnetAdministrador = "123" }))
+            .Status.Should().Be(ResultStatus.Invalid);
     }
 
     [Test]
@@ -73,7 +76,7 @@ internal class CatalogoInventarioTests : ServiceTest<CatalogoInventarioRepositor
     {
         Db.Usuarios.Add(new Usuario { Carnet = "123", Nombre = "Fernando", ApellidoPaterno = "Terrazas", ApellidoMaterno = "Llanos", Rol = TipoUsuario.Administrador_Laboratorio });
         await Db.SaveChangesAsync();
-        (await Sut.Create(new Ambiente { Nombre = "Sala", CarnetAdministrador = "123" })).IsSuccess.Should().BeTrue();
+        (await Sut.Create(new CatalogoInventarioDto { Nombre = "Sala", CarnetAdministrador = "123" })).IsSuccess.Should().BeTrue();
         var result = await Sut.GetAll();
         result.Value.Single().NombreAdministrador.Should().Be("Fernando Terrazas Llanos");
     }
@@ -81,13 +84,9 @@ internal class CatalogoInventarioTests : ServiceTest<CatalogoInventarioRepositor
     [Test]
     public async Task Update_PersistsEditedName()
     {
-        var created = await Sut.Create(new Ambiente { Nombre = "Sala inicial" });
+        var created = await Sut.Create(new CatalogoInventarioDto { Nombre = "Sala inicial" });
 
-        var updated = await Sut.Update(new Ambiente
-        {
-            Id = created.Value.Id!.Value,
-            Nombre = "Sala actualizada"
-        });
+        var updated = await Sut.Update(created.Value.Id!.Value, new CatalogoInventarioDto { Nombre = "Sala actualizada" });
 
         updated.IsSuccess.Should().BeTrue();
         Db.ChangeTracker.Clear();
@@ -98,7 +97,7 @@ internal class CatalogoInventarioTests : ServiceTest<CatalogoInventarioRepositor
     [Test]
     public async Task Delete_RejectsCatalogAssignedToFurniture()
     {
-        var result = await Sut.Create(new Ambiente { Nombre = "Sala" });
+        var result = await Sut.Create(new CatalogoInventarioDto { Nombre = "Sala" });
         Db.Muebles.Add(new Mueble { IdAmbiente = result.Value.Id, Nombre = "Armario" });
         await Db.SaveChangesAsync();
         (await Sut.Delete(result.Value.Id!.Value)).Status.Should().Be(ResultStatus.Conflict);
@@ -128,5 +127,19 @@ internal class CatalogoInventarioTests : ServiceTest<CatalogoInventarioRepositor
         var furniture = await new Repository<Mueble, MuebleDto>(Db, new MuebleMapper()).Get(1);
         furniture.IsSuccess.Should().BeTrue();
         furniture.Value.NombreAmbiente.Should().Be("Laboratorio");
+    }
+
+    private static ICrudService<CatalogoInventarioDto> Catalog(ApplicationDbContext db, string key)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(db);
+        services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
+        services.AddScoped<UsuarioReadRepository>();
+        services.AddScoped<IAuditActorDirectory>(sp => sp.GetRequiredService<UsuarioReadRepository>());
+        services.AddScoped<IUsuarioConsultas>(sp => sp.GetRequiredService<UsuarioReadRepository>());
+        services.AddAuditoriaModule();
+        services.AddInventoryCatalogs();
+        var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+        return provider.CreateScope().ServiceProvider.GetRequiredKeyedService<ICrudService<CatalogoInventarioDto>>(key);
     }
 }

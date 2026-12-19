@@ -24,7 +24,7 @@ internal class ModuleDependencyTests
     [Test]
     public void Modules_DependOnlyOnModulesBelowThem()
     {
-        var modulesPath = FindModulesPath();
+        var modulesPath = ServerSource.Modules;
         var tables = TablesByModule();
         var violations = new List<string>();
 
@@ -63,18 +63,4 @@ internal class ModuleDependencyTests
                 table => table.Name,
                 table => table.Namespace[ModulesNamespace.Length..].Split('.')[0]
             );
-
-    private static string FindModulesPath()
-    {
-        var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
-        while (directory != null)
-        {
-            var candidate = Path.Combine(directory.FullName, "server", "src", "Modules");
-            if (Directory.Exists(candidate))
-                return candidate;
-            directory = directory.Parent;
-        }
-
-        throw new DirectoryNotFoundException("server/src/Modules");
-    }
 }

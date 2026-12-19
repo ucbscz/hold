@@ -1,25 +1,17 @@
 using FluentValidation;
-using Microsoft.EntityFrameworkCore;
-using UCB_Hold.Server.Shared.Persistence;
 
 namespace UCB_Hold.Server.Modules.Mantenimientos.Application;
 
 public class MantenimientoValidator : AbstractValidator<MantenimientoDto>
 {
-    public MantenimientoValidator(ApplicationDbContext dbContext)
+    public MantenimientoValidator(IEmpresaMantenimientoRepository empresas)
     {
         RuleFor(m => m.IdEmpresa)
             .Cascade(CascadeMode.Stop)
             .NotNull()
             .GreaterThan(0)
             .WithMessage("IdEmpresa requerido")
-            .MustAsync(
-                async (id, cancellationToken) =>
-                    await dbContext.EmpresasMantenimiento.AnyAsync(
-                        e => e.Id == id && !e.EstadoEliminado,
-                        cancellationToken
-                    )
-            )
+            .MustAsync((id, token) => empresas.Existe(id!.Value, token))
             .WithMessage("Empresa mantenimiento no existe");
 
         RuleFor(m => m.FechaMantenimiento).NotNull().WithMessage("Fecha mantenimiento requerida");
@@ -32,11 +24,10 @@ public class MantenimientoValidator : AbstractValidator<MantenimientoDto>
             .WithMessage("Costo no puede ser negativo");
 
         RuleFor(m => m)
-            .Must(m =>
-                !m.FechaMantenimiento.HasValue
-                || !m.FechaFinalMantenimiento.HasValue
-                || m.FechaMantenimiento.Value <= m.FechaFinalMantenimiento.Value
-            )
+            .Must(FechasOrdenadas)
             .WithMessage("Fecha inicio no puede ser posterior a fecha final");
     }
+
+    private static bool FechasOrdenadas(MantenimientoDto mantenimiento) =>
+        !(mantenimiento.FechaMantenimiento > mantenimiento.FechaFinalMantenimiento);
 }

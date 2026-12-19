@@ -1,49 +1,46 @@
 using FluentValidation;
-using Microsoft.EntityFrameworkCore;
 using UCB_Hold.Server.Modules.Inventario.Domain;
-using UCB_Hold.Server.Shared.Persistence;
 
 namespace UCB_Hold.Server.Modules.Inventario.Application;
 
 public class EquipoValidator : AbstractValidator<EquipoDto>
 {
-    public EquipoValidator(ApplicationDbContext dbContext)
+    public EquipoValidator(IReferenciasInventario referencias)
     {
-        RuleFor(e => e.IdAmbiente).MustAsync((id, token) => dbContext.Ambientes.AnyAsync(a => a.Id == id, token))
-            .When(e => e.IdAmbiente.HasValue).WithMessage("El ambiente no existe");
-        RuleFor(e => e.IdProcedencia).MustAsync((id, token) => dbContext.Procedencias.AnyAsync(a => a.Id == id, token))
-            .When(e => e.IdProcedencia.HasValue).WithMessage("La procedencia no existe");
+        AddUbicacionRules(referencias);
         RuleFor(e => e.CostoReferencia).GreaterThanOrEqualTo(0).When(e => e.CostoReferencia.HasValue);
         RuleFor(e => e.CodigoUcb).MaximumLength(256);
+        AddGrupoRule(referencias);
+        RuleFor(e => e.EstadoEquipo)
+            .Must(EstadoValido)
+            .WithMessage("Estado equipo inválido");
+    }
+
+    private void AddUbicacionRules(IReferenciasInventario referencias)
+    {
+        RuleFor(e => e.IdAmbiente)
+            .MustAsync((id, token) => referencias.AmbienteExiste(id!.Value, token))
+            .When(e => e.IdAmbiente.HasValue)
+            .WithMessage("El ambiente no existe");
+        RuleFor(e => e.IdProcedencia)
+            .MustAsync((id, token) => referencias.ProcedenciaExiste(id!.Value, token))
+            .When(e => e.IdProcedencia.HasValue)
+            .WithMessage("La procedencia no existe");
+        RuleFor(e => e.IdGavetero)
+            .MustAsync((id, token) => referencias.GaveteroExiste(id!.Value, token))
+            .When(e => e.IdGavetero > 0)
+            .WithMessage("Gavetero no existe");
+    }
+
+    private void AddGrupoRule(IReferenciasInventario referencias) =>
         RuleFor(e => e.IdGrupoEquipo)
             .Cascade(CascadeMode.Stop)
             .NotNull()
             .GreaterThan(0)
             .WithMessage("IdGrupoEquipo requerido")
-            .MustAsync(
-                async (id, cancellationToken) =>
-                    await dbContext.GruposEquipos.AnyAsync(
-                        g => g.Id == id && !g.EstadoEliminado,
-                        cancellationToken
-                    )
-            )
+            .MustAsync((id, token) => referencias.GrupoEquipoExiste(id!.Value, token))
             .WithMessage("Grupo equipo no existe");
 
-        RuleFor(e => e.IdGavetero)
-            .MustAsync(
-                async (id, cancellationToken) =>
-                    await dbContext.Gaveteros.AnyAsync(
-                        g => g.Id == id && !g.EstadoEliminado,
-                        cancellationToken
-                    )
-            )
-            .When(e => e.IdGavetero.HasValue && e.IdGavetero.Value > 0)
-            .WithMessage("Gavetero no existe");
-
-        RuleFor(e => e.EstadoEquipo)
-            .Must(estado =>
-                string.IsNullOrEmpty(estado) || EstadoEquipoNombre.Validos.Contains(estado.ToLowerInvariant())
-            )
-            .WithMessage("Estado equipo inválido");
-    }
+    private static bool EstadoValido(string? estado) =>
+        string.IsNullOrEmpty(estado) || EstadoEquipoNombre.Validos.Contains(estado.ToLowerInvariant());
 }

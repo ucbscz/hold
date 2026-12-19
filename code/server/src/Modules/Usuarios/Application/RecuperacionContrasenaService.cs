@@ -1,63 +1,37 @@
 using Ardalis.Result;
 using UCB_Hold.Server.Modules.Usuarios.Domain;
-using UCB_Hold.Server.Modules.Usuarios.Infrastructure;
 
 namespace UCB_Hold.Server.Modules.Usuarios.Application;
 
-public sealed class RecuperacionContrasenaService
+public sealed class RecuperacionContrasenaService(
+    ICodigoAutenticacionRepository codes,
+    IUsuarioCuentaRepository cuentas,
+    EmailDeliveryService emailDelivery
+)
 {
     private const string ResetCodeType = "recuperar_contrasena";
+    private const int MaxEmailLength = 255;
+    private const int CodeLength = 6;
     private static readonly TimeSpan TokenLifetime = TimeSpan.FromMinutes(30);
-    private readonly CodigoAutenticacionRepository _codes;
-    private readonly UsuarioAuthRepository _users;
-    private readonly EmailDeliveryService _email;
-
-    public RecuperacionContrasenaService(
-        CodigoAutenticacionRepository codes,
-        UsuarioAuthRepository users,
-        EmailDeliveryService email
-    )
-    {
-        _codes = codes;
-        _users = users;
-        _email = email;
-    }
 
     public async Task<Result<object>> Request(string email, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(email) || email.Length > 255)
-            return Result<object>.Invalid(
-                new ValidationError("Email", "Ingresa un correo institucional válido")
-            );
+        if (string.IsNullOrWhiteSpace(email) || email.Length > MaxEmailLength)
+            return Result<object>.Invalid(new ValidationError("Email", "Ingresa un correo institucional válido"));
 
-        var normalizedEmail = email.Trim().ToLowerInvariant();
-        var user = await _users.GetTrackedByEmail(normalizedEmail, cancellationToken);
+        var normalizedEmail = Normalize(email);
+        var user = await cuentas.GetTrackedByEmail(normalizedEmail, cancellationToken);
         if (user == null)
             return Result<object>.NotFound("No encontramos una cuenta con ese correo");
-        if (!_email.IsEnabled)
-            return Result<object>.Error(
-                "El envío de correo no está configurado. Contacta con un administrador"
-            );
+
+        if (!emailDelivery.IsEnabled)
+            return Result<object>.Error("El envío de correo no está configurado. Contacta con un administrador");
 
         var token = AuthTokenGenerator.CreateNumericCode();
-        await _codes.Create(
-            new CodigoAutenticacion
-            {
-                Hash = AuthTokenGenerator.Hash($"{normalizedEmail}:{token}"),
-                Tipo = ResetCodeType,
-                Email = user.Email,
-                IdentidadExternaId = string.Empty,
-                Nombre = string.Empty,
-                ApellidoPaterno = string.Empty,
-                ApellidoMaterno = string.Empty,
-                Expira = DateTime.UtcNow.Add(TokenLifetime),
-            },
-            cancellationToken
-        );
-        if (!await _email.SendPasswordReset(user.Email, token, TokenLifetime, cancellationToken))
-            return Result<object>.Error("No se pudo enviar el correo de recuperación");
-
-        return Result<object>.Success(null!);
+        await codes.Create(ResetCode(normalizedEmail, token, user.Email), cancellationToken);
+        return await emailDelivery.SendPasswordReset(user.Email, token, TokenLifetime, cancellationToken)
+            ? Result<object>.Success(null!)
+            : Result<object>.Error("No se pudo enviar el correo de recuperación");
     }
 
     public async Task<Result<object>> Reset(
@@ -67,56 +41,53 @@ public sealed class RecuperacionContrasenaService
         CancellationToken cancellationToken
     )
     {
-        if (
-            string.IsNullOrWhiteSpace(email)
-            || email.Length > 255
-            || string.IsNullOrWhiteSpace(token)
-            || token.Length != 6
-        )
-            return InvalidToken();
+        var rejection = IsMalformed(email, token) ? InvalidToken() : ResetPasswordRules.Validate(password);
+        if (rejection != null)
+            return rejection;
 
-        var passwordResult = ValidatePassword(password);
-        if (passwordResult != null)
-            return passwordResult;
-
-        var normalizedEmail = email.Trim().ToLowerInvariant();
-        var hash = AuthTokenGenerator.Hash($"{normalizedEmail}:{token}");
-        var code = await _codes.GetActive(hash, cancellationToken);
-        if (code == null || code.Tipo != ResetCodeType)
-            return InvalidToken();
-
-        if (!await _codes.Consume(hash, cancellationToken))
-            return InvalidToken();
-
-        var user = await _users.GetTrackedByEmail(normalizedEmail, cancellationToken);
+        var normalizedEmail = Normalize(email);
+        var user = await ConsumeCode(normalizedEmail, token, cancellationToken)
+            ? await cuentas.GetTrackedByEmail(normalizedEmail, cancellationToken)
+            : null;
         if (user == null)
             return InvalidToken();
 
-        user.Contrasena = PasswordHashing.Hash(password);
-        user.EmailVerificado = true;
-        user.TokenVerificacionHash = null;
-        user.TokenVerificacionExpira = null;
-        user.RefreshToken = null;
-        user.RefreshTokenExpiry = null;
-        await _users.UpdateCredentials(user, cancellationToken);
+        user.RestablecerContrasena(PasswordHashing.Hash(password));
+        await cuentas.Save(user, cancellationToken);
         return Result<object>.Success(null!);
     }
 
+    private async Task<bool> ConsumeCode(string normalizedEmail, string token, CancellationToken cancellationToken)
+    {
+        var hash = CodeHash(normalizedEmail, token);
+        var code = await codes.GetActive(hash, cancellationToken);
+        return code?.Tipo == ResetCodeType && await codes.Consume(hash, cancellationToken);
+    }
+
+    private static bool IsMalformed(string email, string token) =>
+        string.IsNullOrWhiteSpace(email)
+        || email.Length > MaxEmailLength
+        || string.IsNullOrWhiteSpace(token)
+        || token.Length != CodeLength;
+
+    private static CodigoAutenticacion ResetCode(string normalizedEmail, string token, string email) =>
+        new()
+        {
+            Hash = CodeHash(normalizedEmail, token),
+            Tipo = ResetCodeType,
+            Email = email,
+            IdentidadExternaId = string.Empty,
+            Nombre = string.Empty,
+            ApellidoPaterno = string.Empty,
+            ApellidoMaterno = string.Empty,
+            Expira = DateTime.UtcNow.Add(TokenLifetime),
+        };
+
+    private static string CodeHash(string normalizedEmail, string token) =>
+        AuthTokenGenerator.Hash($"{normalizedEmail}:{token}");
+
+    private static string Normalize(string email) => email.Trim().ToLowerInvariant();
+
     private static Result<object> InvalidToken() =>
         Result<object>.Invalid(new ValidationError("Token", "El enlace ya fue utilizado o expiró"));
-
-    private static Result<object>? ValidatePassword(string password)
-    {
-        if (string.IsNullOrWhiteSpace(password) || password.Length < 8)
-            return Result<object>.Invalid(new ValidationError("Contrasena", "La contraseña debe tener al menos 8 caracteres"));
-        if (password.Length > 72)
-            return Result<object>.Invalid(new ValidationError("Contrasena", "La contraseña no puede superar 72 caracteres"));
-        if (!password.Any(char.IsUpper))
-            return Result<object>.Invalid(new ValidationError("Contrasena", "La contraseña debe tener al menos una mayúscula"));
-        if (!password.Any(char.IsDigit))
-            return Result<object>.Invalid(new ValidationError("Contrasena", "La contraseña debe tener al menos un número"));
-        if (!password.Any(character => !char.IsLetterOrDigit(character)))
-            return Result<object>.Invalid(new ValidationError("Contrasena", "La contraseña debe tener al menos un carácter especial"));
-        return null;
-    }
 }

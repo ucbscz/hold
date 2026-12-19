@@ -7,7 +7,8 @@ public static class NotificacionesModule
 {
     public static IServiceCollection AddNotificacionesModule(this IServiceCollection services)
     {
-        services.AddScoped<NotificacionRepository>();
-        return services.AddScoped<NotificacionService>();
+        services.AddScoped<INotificacionRepository, NotificacionRepository>();
+        services.AddScoped<NotificacionService>();
+        return services.AddScoped<INotificador>(sp => sp.GetRequiredService<NotificacionService>());
     }
 }

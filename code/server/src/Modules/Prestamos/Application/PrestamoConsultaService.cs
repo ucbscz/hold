@@ -1,15 +1,39 @@
 using Ardalis.Result;
 using UCB_Hold.Server.Modules.Prestamos.Application.State;
 using UCB_Hold.Server.Modules.Prestamos.Domain;
-using UCB_Hold.Server.Modules.Prestamos.Infrastructure;
 
 namespace UCB_Hold.Server.Modules.Prestamos.Application;
 
 public sealed class PrestamoConsultaService
 {
-    private readonly PrestamoReadRepository _queries;
+    private const int MaxPageSize = ConsultaPrestamos.MaxPageSize;
+    private readonly IPrestamoConsultas _queries;
 
-    public PrestamoConsultaService(PrestamoReadRepository queries) => _queries = queries;
+    public PrestamoConsultaService(IPrestamoConsultas queries) => _queries = queries;
+
+    public Task<Result<List<PrestamoDto>>> Listar(
+        ConsultaPrestamos consulta,
+        string carnetActual,
+        bool puedeGestionar,
+        CancellationToken cancellationToken = default
+    ) =>
+        puedeGestionar
+            ? GetFiltered(
+                string.IsNullOrWhiteSpace(consulta.Carnet) ? null : consulta.Carnet,
+                string.IsNullOrWhiteSpace(consulta.Estado) ? string.Empty : consulta.Estado,
+                consulta.Pagina,
+                consulta.TamanoPagina,
+                consulta.Guardado,
+                cancellationToken
+            )
+            : GetHistory(
+                carnetActual,
+                consulta.Estado ?? string.Empty,
+                consulta.Pagina,
+                consulta.TamanoPagina,
+                consulta.Guardado,
+                cancellationToken
+            );
 
     public Task<Result<PrestamoDto>> GetAuthorized(
         int id,
@@ -22,7 +46,7 @@ public sealed class PrestamoConsultaService
         string carnetUsuario,
         string estadoPrestamo,
         int page = 1,
-        int pageSize = PrestamoReadRepository.MaxPageSize,
+        int pageSize = MaxPageSize,
         bool? guardado = null,
         CancellationToken cancellationToken = default
     )
@@ -30,21 +54,14 @@ public sealed class PrestamoConsultaService
         if (string.IsNullOrEmpty(carnetUsuario))
             return Result<List<PrestamoDto>>.Error("Carnet requerido");
 
-        return await GetFiltered(
-            carnetUsuario,
-            estadoPrestamo,
-            page,
-            pageSize,
-            guardado,
-            cancellationToken
-        );
+        return await GetFiltered(carnetUsuario, estadoPrestamo, page, pageSize, guardado, cancellationToken);
     }
 
     public async Task<Result<List<PrestamoDto>>> GetFiltered(
         string? carnetUsuario,
         string estadoPrestamo,
         int page = 1,
-        int pageSize = PrestamoReadRepository.MaxPageSize,
+        int pageSize = MaxPageSize,
         bool? guardado = null,
         CancellationToken cancellationToken = default
     )

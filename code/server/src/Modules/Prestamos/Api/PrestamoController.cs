@@ -2,7 +2,6 @@ using UCB_Hold.Server.Shared.Web;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using UCB_Hold.Server.Modules.Prestamos.Application;
-using UCB_Hold.Server.Modules.Prestamos.Infrastructure;
 using UCB_Hold.Server.Shared.Security;
 
 namespace UCB_Hold.Server.Modules.Prestamos.Api;
@@ -32,33 +31,17 @@ public class PrestamoController : ApiController
         [FromQuery] string? estado = null,
         [FromQuery] bool? guardado = null,
         [FromQuery] int pagina = 1,
-        [FromQuery] int tamanoPagina = PrestamoReadRepository.MaxPageSize,
+        [FromQuery] int tamanoPagina = ConsultaPrestamos.MaxPageSize,
         CancellationToken cancellationToken = default
-    )
-    {
-        if (User.PuedeGestionar())
-            return ToResponse(
-                await _consultas.GetFiltered(
-                    string.IsNullOrWhiteSpace(carnet) ? null : carnet,
-                    string.IsNullOrWhiteSpace(estado) ? string.Empty : estado,
-                    pagina,
-                    tamanoPagina,
-                    guardado,
-                    cancellationToken
-                )
-            );
-
-        return ToResponse(
-            await _consultas.GetHistory(
+    ) =>
+        ToResponse(
+            await _consultas.Listar(
+                new ConsultaPrestamos(carnet, estado, guardado, pagina, tamanoPagina),
                 CurrentCarnet,
-                estado ?? string.Empty,
-                pagina,
-                tamanoPagina,
-                guardado,
+                User.PuedeGestionar(),
                 cancellationToken
             )
         );
-    }
 
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Get(int id, CancellationToken cancellationToken) =>

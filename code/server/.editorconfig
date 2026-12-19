@@ -7,3 +7,5 @@ dotnet_diagnostic.RMG012.severity = none
 dotnet_diagnostic.RMG020.severity = none
 # Riok.Mapperly RMG068: Cannot inline user implemented queryable expression mapping
 dotnet_diagnostic.RMG068.severity = none
+
+dotnet_diagnostic.CA1502.severity = error

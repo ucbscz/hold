@@ -1,11 +1,10 @@
 using FluentValidation;
-using UCB_Hold.Server.Modules.Mantenimientos.Infrastructure;
 
 namespace UCB_Hold.Server.Modules.Mantenimientos.Application;
 
 public class EmpresaMantenimientoValidator : AbstractValidator<EmpresaMantenimientoDto>
 {
-    public EmpresaMantenimientoValidator(EmpresaMantenimientoRepository repository)
+    public EmpresaMantenimientoValidator(IEmpresaMantenimientoRepository repository)
     {
         RuleFor(empresa => empresa.NombreEmpresa).NotEmpty().WithMessage("NombreEmpresa requerido");
 

@@ -17,15 +17,21 @@ public static class DataProtectionConfiguration
         services.Configure<DataProtectionSettings>(section);
 
         var builder = services.AddDataProtection().SetApplicationName(settings.ApplicationName);
-        var keysPath = settings.KeysPath;
-        if (string.IsNullOrWhiteSpace(keysPath))
+        if (string.IsNullOrWhiteSpace(settings.KeysPath))
             return;
 
-        builder.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+        builder.PersistKeysToFileSystem(new DirectoryInfo(settings.KeysPath));
+        ProtectPersistedKeys(builder, settings, environment);
+    }
 
-        var certificatePath = settings.CertificatePath;
-        var passwordFile = settings.CertificatePasswordFile;
-        if (string.IsNullOrWhiteSpace(certificatePath) || string.IsNullOrWhiteSpace(passwordFile))
+    private static void ProtectPersistedKeys(
+        IDataProtectionBuilder builder,
+        DataProtectionSettings settings,
+        IWebHostEnvironment environment
+    )
+    {
+        if (string.IsNullOrWhiteSpace(settings.CertificatePath)
+            || string.IsNullOrWhiteSpace(settings.CertificatePasswordFile))
         {
             if (environment.IsProduction())
                 throw new InvalidOperationException(
@@ -34,22 +40,27 @@ public static class DataProtectionConfiguration
             return;
         }
 
-        if (!File.Exists(certificatePath) || !File.Exists(passwordFile))
+        builder.ProtectKeysWithCertificate(LoadCertificate(settings));
+    }
+
+    private static X509Certificate2 LoadCertificate(DataProtectionSettings settings)
+    {
+        if (!File.Exists(settings.CertificatePath) || !File.Exists(settings.CertificatePasswordFile))
             throw new InvalidOperationException("Data Protection secret files were not found.");
 
-        var password = File.ReadAllText(passwordFile).Trim();
+        var password = File.ReadAllText(settings.CertificatePasswordFile).Trim();
         if (string.IsNullOrWhiteSpace(password))
             throw new InvalidOperationException("The Data Protection certificate password is empty.");
 
         var certificate = new X509Certificate2(
-            certificatePath,
+            settings.CertificatePath,
             password,
             X509KeyStorageFlags.EphemeralKeySet
         );
         if (!certificate.HasPrivateKey)
             throw new InvalidOperationException("The Data Protection certificate has no private key.");
 
-        builder.ProtectKeysWithCertificate(certificate);
+        return certificate;
     }
 
     private static void RequireIdentity(DataProtectionSettings settings)

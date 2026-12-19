@@ -5,25 +5,15 @@ using UCB_Hold.Server.Shared.Persistence;
 
 namespace UCB_Hold.Server.Modules.Prestamos.Infrastructure;
 
-public class AvisoDisponibilidadRepository
+public class AvisoDisponibilidadRepository : IAvisoDisponibilidadRepository
 {
     private readonly ApplicationDbContext _db;
 
     public AvisoDisponibilidadRepository(ApplicationDbContext db) => _db = db;
 
-    public async Task Add(string carnet, AvisoDisponibilidadDto dto)
+    public async Task Add(AvisoDisponibilidad aviso)
     {
-        _db.AvisosDisponibilidad.Add(
-            new AvisoDisponibilidad
-            {
-                CarnetUsuario = carnet,
-                IdGrupoEquipo = dto.IdGrupoEquipo!.Value,
-                Fecha = dto.Fecha!.Value,
-                Cantidad = dto.Cantidad is > 0 ? dto.Cantidad.Value : 1,
-                Notificado = false,
-                FechaCreacion = DateTime.UtcNow,
-            }
-        );
+        _db.AvisosDisponibilidad.Add(aviso);
         await _db.SaveChangesAsync();
     }
 
@@ -42,8 +32,19 @@ public class AvisoDisponibilidadRepository
             return;
 
         await using var _ = await _db.RunAsSystemAsync();
-        await _db
-            .AvisosDisponibilidad.Where(a => ids.Contains(a.Id) && !a.EstadoEliminado)
-            .ExecuteUpdateAsync(s => s.SetProperty(a => a.Notificado, true));
+        var pending = _db.AvisosDisponibilidad.Where(a => ids.Contains(a.Id) && !a.EstadoEliminado);
+
+        if (_db.Database.IsRelational())
+            await pending.ExecuteUpdateAsync(s => s.SetProperty(a => a.Notificado, true));
+        else
+            await MarkTracked(pending);
+    }
+
+    private async Task MarkTracked(IQueryable<AvisoDisponibilidad> pending)
+    {
+        foreach (var aviso in await pending.ToListAsync())
+            aviso.Notificado = true;
+
+        await _db.SaveChangesAsync();
     }
 }

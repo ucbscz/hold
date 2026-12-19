@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using UCB_Hold.Server.Modules.Usuarios.Application;
-using UCB_Hold.Server.Modules.Usuarios.Infrastructure;
+using UCB_Hold.Server.Shared.Kernel;
 using UCB_Hold.Server.Shared.Security;
 using UCB_Hold.Server.Shared.Web;
 
@@ -10,63 +10,34 @@ namespace UCB_Hold.Server.Modules.Usuarios.Api;
 
 [Authorize]
 [Route("api/usuarios")]
-public class UsuarioController : ApiController
+public class UsuarioController(
+    UsuarioService service,
+    UsuarioConsultaService consultas,
+    UsuarioRegistroService registro,
+    BloqueoUsuarioService bloqueos
+) : ApiController
 {
-    private readonly UsuarioService _service;
-    private readonly UsuarioRegistroService _registro;
-    private readonly BloqueoUsuarioService _bloqueos;
-
-    public UsuarioController(
-        UsuarioService service,
-        UsuarioRegistroService registro,
-        BloqueoUsuarioService bloqueos
-    )
-    {
-        _service = service;
-        _registro = registro;
-        _bloqueos = bloqueos;
-    }
-
     [HttpGet("perfil")]
     public async Task<IActionResult> GetProfile(CancellationToken cancellationToken) =>
-        ToResponse(
-            await _service.GetProfile(
-                CurrentCarnet,
-                cancellationToken
-            )
-        );
+        ToResponse(await consultas.GetProfile(CurrentCarnet, cancellationToken));
 
     [HttpPut("perfil")]
     public async Task<IActionResult> UpdateProfile(
         [FromBody] UsuarioDto dto,
         CancellationToken cancellationToken
-    )
-    {
-        var carnet = CurrentCarnet;
-        return ToResponse(
-            await _service.UpdateProfile(
-                carnet,
-                dto,
-                cancellationToken
-            )
-        );
-    }
+    ) => ToResponse(await service.UpdateProfile(CurrentCarnet, dto, cancellationToken));
 
     [Authorize(Roles = Permisos.Gestion)]
     [HttpGet]
     public async Task<IActionResult> GetAll(
         [FromQuery] int pagina = 1,
-        [FromQuery] int tamanoPagina = UsuarioReadRepository.MaxPageSize,
+        [FromQuery] int tamanoPagina = Paginacion.MaxPageSize,
         CancellationToken cancellationToken = default
-    ) => ToResponse(await _service.GetAll(pagina, tamanoPagina, cancellationToken));
+    ) => ToResponse(await consultas.GetAll(pagina, tamanoPagina, cancellationToken));
 
     [HttpGet("{carnet}")]
-    public async Task<IActionResult> Get(string carnet, CancellationToken cancellationToken)
-    {
-        return ToResponse(
-            await _service.GetVisible(carnet, CurrentCarnet, User.PuedeGestionar(), cancellationToken)
-        );
-    }
+    public async Task<IActionResult> Get(string carnet, CancellationToken cancellationToken) =>
+        ToResponse(await consultas.GetVisible(carnet, CurrentCarnet, User.PuedeGestionar(), cancellationToken));
 
     [AllowAnonymous]
     [EnableRateLimiting(RequestLimits.AuthPolicy)]
@@ -76,7 +47,7 @@ public class UsuarioController : ApiController
         CancellationToken cancellationToken
     )
     {
-        var result = await _registro.Registrar(
+        var result = await registro.Registrar(
             dto,
             User.PuedeGestionar(),
             User.IsInRole(Permisos.AdministradorLaboratorio),
@@ -92,7 +63,7 @@ public class UsuarioController : ApiController
         CancellationToken cancellationToken
     ) =>
         ToResponse(
-            await _service.Update(
+            await service.Update(
                 carnet,
                 dto,
                 CurrentCarnet,
@@ -105,7 +76,7 @@ public class UsuarioController : ApiController
     [Authorize(Roles = Permisos.Administrador)]
     [HttpDelete("{carnet}")]
     public async Task<IActionResult> Delete(string carnet, CancellationToken cancellationToken) =>
-        ToDeleteResponse(await _service.Delete(carnet, cancellationToken));
+        ToDeleteResponse(await service.Delete(carnet, cancellationToken));
 
     [Authorize(Roles = Permisos.Gestion)]
     [HttpPatch("{carnet}/bloqueo")]
@@ -115,7 +86,7 @@ public class UsuarioController : ApiController
         CancellationToken cancellationToken
     ) =>
         ToResponse(
-            await _bloqueos.SetBlocked(
+            await bloqueos.SetBlocked(
                 carnet,
                 request.Bloqueado ?? false,
                 request.MotivoBloqueo,
@@ -125,5 +96,4 @@ public class UsuarioController : ApiController
                 cancellationToken
             )
         );
-
 }

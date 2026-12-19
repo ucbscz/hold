@@ -4,7 +4,6 @@ using UCB_Hold.Server.Modules.Inventario.Application;
 using UCB_Hold.Server.Modules.Inventario.Domain;
 using UCB_Hold.Server.Modules.Prestamos.Application.State;
 using UCB_Hold.Server.Modules.Prestamos.Domain;
-using UCB_Hold.Server.Modules.Prestamos.Infrastructure;
 
 namespace UCB_Hold.Server.Modules.Prestamos.Application;
 
@@ -12,10 +11,10 @@ public sealed record RetornoEquipos(string? AuditDetail, string? UserMessage, bo
 
 public sealed class RetornoEquiposService
 {
-    private readonly PrestamoEstadoRepository _states;
+    private readonly IPrestamoEstadoRepository _states;
     private readonly EquipmentLabels _labels;
 
-    public RetornoEquiposService(PrestamoEstadoRepository states, EquipmentLabels labels)
+    public RetornoEquiposService(IPrestamoEstadoRepository states, EquipmentLabels labels)
     {
         _states = states;
         _labels = labels;
@@ -29,7 +28,7 @@ public sealed class RetornoEquiposService
         CancellationToken cancellationToken
     )
     {
-        if (body?.EquiposRetorno == null || body.EquiposRetorno.Count == 0)
+        if (body?.EquiposRetorno is not { Count: > 0 } equiposRetorno)
             return new RetornoEquipos(
                 AuditChangeDetail.Build(
                     new { EstadoPrestamo = previousState },
@@ -39,21 +38,9 @@ public sealed class RetornoEquiposService
                 false
             );
 
-        var statesByCodigoImt = new Dictionary<int, EstadoEquipo>();
-
-        foreach (var item in body.EquiposRetorno)
-        {
-            if (int.TryParse(item.CodigoImt, out var codigoImt))
-                statesByCodigoImt[codigoImt] = EstadoEquipoNombre.Parse(item.EstadoEquipo);
-        }
-
-        var appliedReturns = await _states.ApplyEstadoEquipoRetorno(
-            id,
-            statesByCodigoImt,
-            cancellationToken
-        );
+        var appliedReturns = await _states.ApplyEstadoEquipoRetorno(id, StatesByCodigoImt(equiposRetorno), cancellationToken);
         var affectedEquipment = appliedReturns
-            .Where(equipment => equipment.EstadoEquipo != EstadoEquipoNombre.Operativo)
+            .Where(equipment => equipment.EstadoEquipo != EstadoEquipo.Operativo)
             .ToList();
         var auditDetail = BuildAuditDetail(observacion, previousState, appliedReturns);
 
@@ -62,10 +49,21 @@ public sealed class RetornoEquiposService
             : new RetornoEquipos(auditDetail, BuildUserMessage(affectedEquipment), true);
     }
 
+    private static Dictionary<int, EstadoEquipo> StatesByCodigoImt(List<PrestamoDto> equiposRetorno)
+    {
+        var statesByCodigoImt = new Dictionary<int, EstadoEquipo>();
+
+        foreach (var item in equiposRetorno)
+            if (int.TryParse(item.CodigoImt, out var codigoImt))
+                statesByCodigoImt[codigoImt] = EstadoEquipoNombre.Parse(item.EstadoEquipo);
+
+        return statesByCodigoImt;
+    }
+
     private static string BuildAuditDetail(
         string? observacion,
         EstadoPrestamo previousState,
-        List<(int CodigoImt, string? NombreGrupoEquipo, string EstadoEquipo)> appliedReturns
+        List<EquipoRetornado> appliedReturns
     ) =>
         JsonSerializer.Serialize(
             new
@@ -85,31 +83,25 @@ public sealed class RetornoEquiposService
                 {
                     codigo = appliedReturn.CodigoImt,
                     nombre = appliedReturn.NombreGrupoEquipo,
-                    estado = appliedReturn.EstadoEquipo,
+                    estado = EstadoEquipoNombre.ToName(appliedReturn.EstadoEquipo),
                 }),
             }
         );
 
-    private string BuildUserMessage(
-        List<(int CodigoImt, string? NombreGrupoEquipo, string EstadoEquipo)> affectedEquipment
-    )
+    private string BuildUserMessage(List<EquipoRetornado> affectedEquipment)
     {
         var inoperableEquipment = affectedEquipment
-            .Where(equipment => equipment.EstadoEquipo == EstadoEquipoNombre.Inoperativo)
+            .Where(equipment => equipment.EstadoEquipo == EstadoEquipo.Inoperativo)
             .ToList();
-        var selectedEquipment = inoperableEquipment.Count > 0
-            ? inoperableEquipment
-            : affectedEquipment;
-
+        var hasInoperable = inoperableEquipment.Count > 0;
+        var selectedEquipment = hasInoperable ? inoperableEquipment : affectedEquipment;
         var equipmentNames = string.Join(
             ", ",
             selectedEquipment.Select(equipment =>
                 $"{equipment.NombreGrupoEquipo ?? "Equipo"} {_labels.InternalCode(equipment.CodigoImt)}"
             )
         );
-        var stateText = inoperableEquipment.Count > 0
-            ? EstadoEquipoNombre.Inoperativo
-            : "con observación";
+        var stateText = hasInoperable ? EstadoEquipoNombre.Inoperativo : "con observación";
 
         return selectedEquipment.Count == 1
             ? $"Se ha marcado {equipmentNames} como {stateText} en tu préstamo."

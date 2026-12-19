@@ -28,4 +28,48 @@ public class Usuario : Entity
     public string? IdentidadExternaId { get; set; }
     public string? TokenVerificacionHash { get; set; }
     public DateTime? TokenVerificacionExpira { get; set; }
+
+    public static string? MotivoDeBloqueo(bool bloqueado, string? motivo) => bloqueado ? motivo : null;
+
+    public void CambiarBloqueo(bool bloqueado, string? motivo)
+    {
+        Bloqueado = bloqueado;
+        MotivoBloqueo = MotivoDeBloqueo(bloqueado, motivo);
+    }
+
+    public bool VinculadoAOtraIdentidad(string identidadExternaId) =>
+        !string.IsNullOrWhiteSpace(IdentidadExternaId) && IdentidadExternaId != identidadExternaId;
+
+    public void VincularIdentidadExterna(string identidadExternaId)
+    {
+        IdentidadExternaId = identidadExternaId;
+        MarcarCorreoVerificado();
+    }
+
+    public void MarcarCorreoVerificado()
+    {
+        EmailVerificado = true;
+        TokenVerificacionHash = null;
+        TokenVerificacionExpira = null;
+    }
+
+    public void RestablecerContrasena(string contrasenaHash)
+    {
+        Contrasena = contrasenaHash;
+        MarcarCorreoVerificado();
+        CerrarSesion();
+    }
+
+    public void Reactivar()
+    {
+        EstadoEliminado = false;
+        CambiarBloqueo(false, null);
+        CerrarSesion();
+    }
+
+    private void CerrarSesion()
+    {
+        RefreshToken = null;
+        RefreshTokenExpiry = null;
+    }
 }

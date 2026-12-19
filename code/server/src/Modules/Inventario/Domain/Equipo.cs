@@ -19,4 +19,7 @@ public class Equipo : Entity
     public int? IdProcedencia { get; set; }
     public Procedencia? Procedencia { get; set; }
     public DateOnly FechaIngresoEquipo { get; set; }
+
+    public void SincronizarConMantenimiento(bool enMantenimiento) =>
+        EstadoEquipo = enMantenimiento ? EstadoEquipo.EnMantenimiento : EstadoEquipo.Operativo;
 }

@@ -1,12 +1,10 @@
 using FluentValidation;
-using Microsoft.EntityFrameworkCore;
-using UCB_Hold.Server.Shared.Persistence;
 
 namespace UCB_Hold.Server.Modules.Inventario.Application;
 
 public class GaveteroValidator : AbstractValidator<GaveteroDto>
 {
-    public GaveteroValidator(ApplicationDbContext dbContext)
+    public GaveteroValidator(IReferenciasInventario referencias)
     {
         RuleFor(g => g.Nombre).NotEmpty().WithMessage("Nombre requerido");
 
@@ -14,13 +12,7 @@ public class GaveteroValidator : AbstractValidator<GaveteroDto>
             .Cascade(CascadeMode.Stop)
             .NotEmpty()
             .WithMessage("NombreMueble requerido")
-            .MustAsync(
-                async (nombre, cancellationToken) =>
-                    await dbContext.Muebles.AnyAsync(
-                        m => m.Nombre == nombre && !m.EstadoEliminado,
-                        cancellationToken
-                    )
-            )
+            .MustAsync((nombre, token) => referencias.MuebleExiste(nombre!, token))
             .WithMessage("Mueble no existe");
     }
 }

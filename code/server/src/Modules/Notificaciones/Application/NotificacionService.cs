@@ -1,21 +1,20 @@
 using System.Globalization;
 using Ardalis.Result;
 using System.Text.Json;
-using UCB_Hold.Server.Modules.Notificaciones.Infrastructure;
 using UCB_Hold.Server.Shared.Kernel;
 
 namespace UCB_Hold.Server.Modules.Notificaciones.Application;
 
-public class NotificacionService
+public class NotificacionService : INotificador
 {
     public const string SystemEmitter = SystemActor.Nombre;
     public const string DateFormat = "dd/MM/yyyy HH:mm";
 
-    private readonly NotificacionRepository _repository;
+    private readonly INotificacionRepository _repository;
     private readonly IDestinatariosAdministradores _admins;
 
     public NotificacionService(
-        NotificacionRepository repository,
+        INotificacionRepository repository,
         IDestinatariosAdministradores admins
     )
     {

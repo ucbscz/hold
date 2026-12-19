@@ -7,13 +7,13 @@ using UCB_Hold.Server.Shared.Persistence;
 
 namespace UCB_Hold.Server.Modules.Inventario.Infrastructure;
 
-public class EquipoRepository : Repository<EquipoEntity, EquipoDto>
+public class EquipoRepository : Repository<EquipoEntity, EquipoDto>, IEquipoRepository
 {
     private readonly IReadOnlyList<IEquipoEliminacion> _eliminaciones;
 
     public EquipoRepository(
         ApplicationDbContext dbContext,
-        EquipoMapper mapper,
+        IMapper<EquipoEntity, EquipoDto> mapper,
         IEnumerable<IEquipoEliminacion> eliminaciones
     )
         : base(dbContext, mapper) => _eliminaciones = eliminaciones.ToList();
@@ -75,6 +75,26 @@ public class EquipoRepository : Repository<EquipoEntity, EquipoDto>
                 DbContext.Equipos.Where(e => e.IdGavetero == gaveteroId && !e.EstadoEliminado)
             )
             .ToListAsync();
+
+    public Task<List<EquipoEntity>> GetDesfasadosPorMantenimiento(
+        IReadOnlyCollection<int> idsEnMantenimiento,
+        CancellationToken cancellationToken
+    ) =>
+        DbContext
+            .Equipos.Where(equipment =>
+                !equipment.EstadoEliminado
+                && (
+                    (idsEnMantenimiento.Contains(equipment.Id) && equipment.EstadoEquipo == EstadoEquipo.Operativo)
+                    || (!idsEnMantenimiento.Contains(equipment.Id) && equipment.EstadoEquipo == EstadoEquipo.EnMantenimiento)
+                )
+            )
+            .ToListAsync(cancellationToken);
+
+    public async Task ActualizarEstados(IReadOnlyCollection<EquipoEntity> equipos, CancellationToken cancellationToken)
+    {
+        DbContext.Equipos.UpdateRange(equipos);
+        await DbContext.SaveChangesAsync(cancellationToken);
+    }
 
     protected override async Task CascadeDelete(EquipoEntity equipment)
     {

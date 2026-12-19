@@ -12,11 +12,13 @@ public static class ConfiguracionModule
     public static IServiceCollection AddConfiguracionModule(this IServiceCollection services)
     {
         services.AddSingleton<IAuditEntityNames, ConfiguracionAuditNames>();
-        services.AddScoped<ConfiguracionRepository>();
+        services.AddScoped<IConfiguracionRepository, ConfiguracionRepository>();
         services.AddScoped<IConfiguracionProvider>(sp =>
-            sp.GetRequiredService<ConfiguracionRepository>()
+            sp.GetRequiredService<IConfiguracionRepository>()
         );
+        services.AddScoped<ResponsablesConfiguracion>();
         services.AddScoped<ConfiguracionService>();
+        services.AddScoped<IConfiguracionConsultas>(sp => sp.GetRequiredService<ConfiguracionService>());
         services.AddScoped<ConfiguracionMapper>();
         services.AddScoped<IMapper<ConfiguracionSistema, ConfiguracionDto>>(sp =>
             sp.GetRequiredService<ConfiguracionMapper>()

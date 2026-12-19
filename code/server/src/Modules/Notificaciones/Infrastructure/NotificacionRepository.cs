@@ -5,7 +5,7 @@ using UCB_Hold.Server.Shared.Persistence;
 
 namespace UCB_Hold.Server.Modules.Notificaciones.Infrastructure;
 
-public class NotificacionRepository
+public class NotificacionRepository : INotificacionRepository
 {
     private readonly ApplicationDbContext _db;
 
@@ -54,7 +54,7 @@ public class NotificacionRepository
     public async Task<List<NotificacionDto>> GetByCarnet(string carnet) =>
         await _db
             .Notificaciones.AsNoTracking()
-            .Where(n => n.CarnetUsuario == carnet && !n.EstadoEliminado)
+            .Where(n => n.CarnetUsuario == carnet)
             .OrderByDescending(n => n.FechaEnvio)
             .Take(50)
             .Select(n => new NotificacionDto
@@ -72,16 +72,12 @@ public class NotificacionRepository
 
     public async Task<bool> MarkAsRead(int id, string carnet) =>
         await _db
-            .Notificaciones.Where(n =>
-                n.Id == id && n.CarnetUsuario == carnet && !n.EstadoEliminado
-            )
+            .Notificaciones.Where(n => n.Id == id && n.CarnetUsuario == carnet)
             .ExecuteUpdateAsync(s => s.SetProperty(n => n.Leido, true)) > 0;
 
     public async Task MarkAllAsRead(string carnet) =>
         await _db
-            .Notificaciones.Where(n =>
-                n.CarnetUsuario == carnet && !n.Leido && !n.EstadoEliminado
-            )
+            .Notificaciones.Where(n => n.CarnetUsuario == carnet && !n.Leido)
             .ExecuteUpdateAsync(s => s.SetProperty(n => n.Leido, true));
 
     private static Notificacion Build(NotificacionDto dto) =>

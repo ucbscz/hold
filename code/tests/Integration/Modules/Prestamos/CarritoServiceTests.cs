@@ -1,11 +1,9 @@
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.DependencyInjection;
 using UCB_Hold.Tests.Helpers;
-using UCB_Hold.Server.Modules.Configuracion.Infrastructure;
 using UCB_Hold.Server.Modules.Inventario.Domain;
 using UCB_Hold.Server.Modules.Prestamos.Application;
 using UCB_Hold.Server.Modules.Prestamos.Domain;
-using UCB_Hold.Server.Modules.Prestamos.Infrastructure;
 using UCB_Hold.Server.Shared.Persistence;
 namespace UCB_Hold.Tests.Integration.Modules.Prestamos;
 
@@ -25,13 +23,8 @@ internal class CarritoServiceTests : ServiceTest<CarritoService>
         DateTimeKind.Unspecified
     );
 
-    protected override CarritoService CreateService(ApplicationDbContext db)
-    {
-        var repo = new CarritoRepository(db);
-        var configRepo = new ConfiguracionRepository(db, Cache);
-
-        return new CarritoService(repo, NullLogger<CarritoService>.Instance, TestBranding.Horario, configRepo);
-    }
+    protected override CarritoService CreateService(ApplicationDbContext db) =>
+        PrestamosTestHost.Build(db, Cache, PrestamosTestHost.DataProtector()).GetRequiredService<CarritoService>();
 
     [SetUp]
     public async Task SeedBaseData()

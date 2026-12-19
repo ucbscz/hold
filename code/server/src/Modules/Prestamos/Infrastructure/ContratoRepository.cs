@@ -1,4 +1,3 @@
-using Ardalis.Result;
 using Microsoft.EntityFrameworkCore;
 using ContratoEntity = UCB_Hold.Server.Modules.Prestamos.Domain.Contrato;
 using PrestamoEntity = UCB_Hold.Server.Modules.Prestamos.Domain.Prestamo;
@@ -8,81 +7,35 @@ using UCB_Hold.Server.Shared.Persistence;
 
 namespace UCB_Hold.Server.Modules.Prestamos.Infrastructure;
 
-public class ContratoRepository : Repository<ContratoEntity, ContratoDto>
+public class ContratoRepository : Repository<ContratoEntity, ContratoDto>, IContratoRepository
 {
-    public ContratoRepository(ApplicationDbContext dbContext, ContratoMapper mapper)
+    public ContratoRepository(ApplicationDbContext dbContext, IMapper<ContratoEntity, ContratoDto> mapper)
         : base(dbContext, mapper) { }
 
-    public async Task<Result<ContratoEntity>> GetEntityByPrestamoId(
-        int prestamoId,
-        CancellationToken cancellationToken = default
-    )
-    {
-        var loan = await DbContext
+    public Task<int?> GetContratoIdDePrestamo(int prestamoId, CancellationToken cancellationToken = default) =>
+        DbContext
             .Prestamos.AsNoTracking()
-            .FirstOrDefaultAsync(loan => loan.Id == prestamoId, cancellationToken);
+            .Where(loan => loan.Id == prestamoId)
+            .Select(loan => loan.IdContrato)
+            .FirstOrDefaultAsync(cancellationToken);
 
-        if (loan == null || !loan.IdContrato.HasValue)
-            return Result<ContratoEntity>.Error("Préstamo no encontrado o no tiene contrato");
-
-        var contract = await DbContext
-            .Contratos.AsNoTracking()
-            .FirstOrDefaultAsync(contract => contract.Id == loan.IdContrato.Value, cancellationToken);
-
-        if (contract == null)
-            return Result<ContratoEntity>.Error("Contrato no encontrado");
-
-        return Result<ContratoEntity>.Success(contract);
-    }
-
-    public async Task<bool> CanAccess(
-        int prestamoId,
-        string carnet,
-        bool isAdmin,
-        CancellationToken cancellationToken = default
-    ) =>
-        isAdmin
-        || await DbContext.Prestamos.AsNoTracking().AnyAsync(loan =>
-            loan.Id == prestamoId && loan.Carnet == carnet
-        , cancellationToken);
-
-    public override async Task<Result<object>> Delete(int id)
-    {
-        var loan = await DbContext.Prestamos.FirstOrDefaultAsync(loan => loan.Id == id);
-
-        if (loan == null || !loan.IdContrato.HasValue)
-            return Result<object>.Error("Préstamo no encontrado o no tiene contrato");
-
-        var contract = await DbContext.Contratos.FirstOrDefaultAsync(contract =>
-            contract.Id == loan.IdContrato.Value
-        );
-
-        if (contract == null)
-            return Result<object>.Error("Contrato no encontrado");
-
-        DbContext.Contratos.Remove(contract);
-        loan.IdContrato = null;
-        DbContext.Prestamos.Update(loan);
-        await DbContext.SaveChangesAsync();
-
-        return Result<object>.Success(new { });
-    }
-
-    public async Task<PrestamoEntity?> FindPrestamoById(
-        int prestamoId,
-        CancellationToken cancellationToken = default
-    ) =>
-        await DbContext.Prestamos.FirstOrDefaultAsync(
-            loan => loan.Id == prestamoId,
+    public Task<bool> EsDelUsuario(int prestamoId, string carnet, CancellationToken cancellationToken = default) =>
+        DbContext.Prestamos.AsNoTracking().AnyAsync(
+            loan => loan.Id == prestamoId && loan.Carnet == carnet,
             cancellationToken
         );
 
-    public async Task SavePrestamo(
-        PrestamoEntity loan,
-        CancellationToken cancellationToken = default
-    )
+    public async Task<bool> DesvincularYEliminar(PrestamoEntity prestamo)
     {
-        DbContext.Prestamos.Update(loan);
-        await DbContext.SaveChangesAsync(cancellationToken);
+        var contract = await DbContext.Contratos.FirstOrDefaultAsync(contract => contract.Id == prestamo.IdContrato);
+
+        if (contract == null)
+            return false;
+
+        DbContext.Contratos.Remove(contract);
+        prestamo.IdContrato = null;
+        DbContext.Prestamos.Update(prestamo);
+        await DbContext.SaveChangesAsync();
+        return true;
     }
 }

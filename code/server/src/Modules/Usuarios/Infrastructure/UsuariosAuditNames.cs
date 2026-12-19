@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using UCB_Hold.Server.Modules.Auditoria.Application;
+using UCB_Hold.Server.Modules.Auditoria.Infrastructure;
 using UCB_Hold.Server.Modules.Usuarios.Domain;
 using UCB_Hold.Server.Shared.Persistence;
 
@@ -25,7 +26,7 @@ public sealed class UsuariosAuditNames(ApplicationDbContext db) : IAuditEntityNa
             return null;
 
         return AuditEntityLabel.ToNames(
-            await AuditEntityLabel.ByName(db.Carreras, AuditEntityLabel.NumericIds(ids))
+            await AuditEntityLabels.ByName(db.Carreras, AuditEntityLabel.NumericIds(ids))
         );
     }
 }

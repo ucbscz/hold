@@ -32,6 +32,9 @@ public sealed class AuthCookieService
         );
     }
 
+    public static string RefreshToken(IRequestCookieCollection cookies) =>
+        cookies[RefreshTokenName] ?? string.Empty;
+
     public void Clear(IResponseCookies cookies)
     {
         cookies.Delete(AccessTokenName, BuildOptions(ApiPaths.Api, TimeSpan.Zero));

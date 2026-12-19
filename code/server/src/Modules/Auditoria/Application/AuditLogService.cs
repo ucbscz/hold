@@ -1,20 +1,17 @@
-using Ardalis.Result;
 using System.IdentityModel.Tokens.Jwt;
-using UCB_Hold.Server.Modules.Auditoria.Infrastructure;
+using UCB_Hold.Server.Modules.Auditoria.Domain;
 using UCB_Hold.Server.Shared.Kernel;
 
 namespace UCB_Hold.Server.Modules.Auditoria.Application;
 
-public class AuditLogService : IAuditTrail
+public class AuditLogService : IAuditLogger
 {
-    private static readonly string[] EntidadesVisiblesParaGestion = ["Prestamo", "Usuario"];
-
-    private readonly AuditLogRepository _repository;
+    private readonly IAuditLogRepository _repository;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAuditActorDirectory _users;
 
     public AuditLogService(
-        AuditLogRepository repository,
+        IAuditLogRepository repository,
         IHttpContextAccessor httpContextAccessor,
         IAuditActorDirectory users
     )
@@ -33,15 +30,8 @@ public class AuditLogService : IAuditTrail
     )
     {
         var actor = await GetActor();
-        await _repository.WriteLog(
-            accion,
-            entidad,
-            entidadId,
-            detalle,
-            actor.Carnet,
-            actor.Nombre,
-            saveChanges
-        );
+        var entry = new AuditEntry(accion, entidad, entidadId, detalle);
+        await _repository.Add([BuildLog(entry, actor, DateTime.UtcNow)], saveChanges);
     }
 
     public Task Created<T>(string entity, string? id, T current) =>
@@ -69,40 +59,25 @@ public class AuditLogService : IAuditTrail
             return;
 
         var actor = await GetActor();
-        await _repository.WriteMany(entries, actor.Carnet, actor.Nombre);
+        var now = DateTime.UtcNow;
+        await _repository.Add(entries.Select(entry => BuildLog(entry, actor, now)).ToList());
     }
 
-    public async Task LogAsSystem(
+    public Task LogAsSystem(
         AuditAccion accion,
         string entidad,
         string? entidadId,
         string? detalle = null
-    ) => await _repository.WriteLog(
-        accion,
-        entidad,
-        entidadId,
-        detalle,
-        SystemActor.Carnet,
-        SystemActor.Nombre
-    );
-
-    public async Task<Result<List<AuditLogDto>>> GetFiltered(
-        bool esAdministrador,
-        string? entidad,
-        string? actor,
-        string? accion,
-        DateTime? desde,
-        DateTime? hasta,
-        string? buscar = null
-    )
-    {
-        if (!esAdministrador && !EntidadesVisiblesParaGestion.Contains(entidad))
-            return Result<List<AuditLogDto>>.Forbidden();
-
-        var logs = await _repository.GetFiltered(entidad, actor, accion, desde, hasta, buscar);
-
-        return Result<List<AuditLogDto>>.Success(logs);
-    }
+    ) =>
+        _repository.Add(
+            [
+                BuildLog(
+                    new AuditEntry(accion, entidad, entidadId, detalle),
+                    (SystemActor.Carnet, SystemActor.Nombre),
+                    DateTime.UtcNow
+                ),
+            ]
+        );
 
     private async Task<(string Carnet, string Nombre)> GetActor()
     {
@@ -115,4 +90,20 @@ public class AuditLogService : IAuditTrail
         var name = await _users.GetDisplayName(carnet);
         return (carnet, string.IsNullOrWhiteSpace(name) ? carnet : name);
     }
+
+    private static AuditLog BuildLog(
+        AuditEntry entry,
+        (string Carnet, string Nombre) actor,
+        DateTime timestamp
+    ) =>
+        new()
+        {
+            AdminCarnet = actor.Carnet,
+            AdminNombre = actor.Nombre,
+            Accion = entry.Accion.ToString(),
+            Entidad = entry.Entidad,
+            EntidadId = entry.EntidadId,
+            Detalle = entry.Detalle,
+            Timestamp = timestamp,
+        };
 }

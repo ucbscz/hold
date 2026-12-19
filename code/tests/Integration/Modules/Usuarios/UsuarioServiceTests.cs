@@ -1,56 +1,38 @@
 using BCryptLib = BCrypt.Net.BCrypt;
 using FluentAssertions;
-using Microsoft.AspNetCore.Http;
-using UCB_Hold.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.AspNetCore.DataProtection;
 using Moq;
-using CarreraEntity = UCB_Hold.Server.Modules.Usuarios.Domain.Carrera;
 using UCB_Hold.Server.Modules.Auditoria.Application;
-using UCB_Hold.Server.Modules.Auditoria.Infrastructure;
 using UCB_Hold.Server.Modules.Notificaciones.Application;
-using UCB_Hold.Server.Modules.Notificaciones.Infrastructure;
 using UCB_Hold.Server.Modules.Usuarios.Application;
 using UCB_Hold.Server.Modules.Usuarios.Domain;
 using UCB_Hold.Server.Modules.Usuarios.Infrastructure;
-using UCB_Hold.Server.Shared.Caching;
-using UCB_Hold.Server.Shared.Email;
+using UCB_Hold.Server.Shared.Kernel;
 using UCB_Hold.Server.Shared.Persistence;
-using UCB_Hold.Server.Shared.Security;
-using UCB_Hold.Server.Modules.Prestamos.Infrastructure;
+using UCB_Hold.Tests.Helpers;
+using CarreraEntity = UCB_Hold.Server.Modules.Usuarios.Domain.Carrera;
+
 namespace UCB_Hold.Tests.Integration.Modules.Usuarios;
 
 [TestFixture]
 internal class UsuarioServiceTests : ServiceTest<UsuarioService>
 {
-    private static readonly JwtSettings TestJwtSettings = new()
-    {
-        Key = "test_key_at_least_32_chars_long!!",
-        Issuer = "TestIssuer",
-        Audience = "TestAudience",
-        ExpiresInMinutes = 60,
-        RefreshTokenExpiryDays = 7
-    };
-
-    private static readonly AuthenticationSettings TestAuthenticationSettings = new()
-    {
-        InstitutionalDomain = "ucb.edu.bo",
-    };
-
     private sealed record UsuarioServices(
         UsuarioService Usuarios,
         UsuarioRegistroService Registro,
         SesionService Sesiones,
-        BloqueoUsuarioService Bloqueos
+        BloqueoUsuarioService Bloqueos,
+        UsuarioConsultaService Consultas
     );
 
     private UsuarioRegistroService Registro { get; set; } = null!;
     private SesionService Sesiones { get; set; } = null!;
     private BloqueoUsuarioService Bloqueos { get; set; } = null!;
+    private UsuarioConsultaService Consultas { get; set; } = null!;
 
     protected override UsuarioService CreateService(ApplicationDbContext db)
     {
@@ -59,6 +41,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
         Registro = services.Registro;
         Sesiones = services.Sesiones;
         Bloqueos = services.Bloqueos;
+        Consultas = services.Consultas;
 
         return services.Usuarios;
     }
@@ -68,76 +51,13 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
         IDistributedCache distributedCache
     )
     {
-        var jwtOptions = Options.Create(TestJwtSettings);
-        var mapper = new UsuarioMapper();
-        var queries = new UsuarioReadRepository(db);
-        var repo = new UsuarioRepository(db, mapper, queries, [new PrestamosDeUsuarioEliminado(db)]);
-        var authRepository = new UsuarioAuthRepository(db);
-        var validator = new UsuarioValidator(
-            db,
-            new InstitutionalEmailPolicy(Options.Create(TestAuthenticationSettings))
-        );
-        var jwt = new JwtService(jwtOptions);
-        var cacheService = new CacheRepository(
-            distributedCache,
-            NullLogger<CacheRepository>.Instance
-        );
-
-        var audit = new AuditLogService(
-            new AuditLogRepository(db, []),
-            new HttpContextAccessor(),
-            queries
-        );
-        var notifications = new NotificacionService(new NotificacionRepository(db), queries);
-        var emailDelivery = new EmailDeliveryService(
-            new DisabledEmailSender(),
-            Options.Create(TestBranding.Settings)
-        );
-        var verification = new VerificacionCorreoService(
-            authRepository,
-            emailDelivery,
-            Options.Create(TestAuthenticationSettings)
-        );
-        var codigosExternos = new CodigoExternoService(new CodigoAutenticacionRepository(db));
-
-        var documents = new ProfileDocumentProtector(
-            new SensitiveDataProtector(
-                new EphemeralDataProtectionProvider(),
-                TestBranding.DataProtectionOptions,
-                NullLogger<SensitiveDataProtector>.Instance
-            )
-        );
-        var unicidad = new UsuarioUnicidad(queries, authRepository);
-        var carreras = new UsuarioCarreras(queries);
-        var registro = new UsuarioRegistroService(
-            repo,
-            mapper,
-            validator,
-            audit,
-            unicidad,
-            carreras,
-            documents,
-            verification,
-            codigosExternos
-        );
-        var usuarios = new UsuarioService(
-            repo,
-            mapper,
-            validator,
-            cacheService,
-            audit,
-            queries,
-            unicidad,
-            carreras,
-            documents,
-            registro
-        );
-
+        var provider = UsuariosTestHost.Build(db, cache: distributedCache);
         return new UsuarioServices(
-            usuarios,
-            registro,
-            new SesionService(authRepository, mapper, jwt, jwtOptions),
-            new BloqueoUsuarioService(repo, queries, audit, notifications, cacheService)
+            provider.GetRequiredService<UsuarioService>(),
+            provider.GetRequiredService<UsuarioRegistroService>(),
+            provider.GetRequiredService<SesionService>(),
+            provider.GetRequiredService<BloqueoUsuarioService>(),
+            provider.GetRequiredService<UsuarioConsultaService>()
         );
     }
 
@@ -152,7 +72,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     public async Task GetAll_LimitsTheNumberOfUsersReturned()
     {
         Db.Usuarios.AddRange(
-            Enumerable.Range(1, UsuarioReadRepository.MaxPageSize + 1)
+            Enumerable.Range(1, Paginacion.MaxPageSize + 1)
                 .Select(index => new Usuario
                 {
                     Carnet = $"U{index:0000}",
@@ -168,11 +88,11 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
         var result = await queries.GetAll();
         var secondPage = await queries.GetPage(
             2,
-            UsuarioReadRepository.MaxPageSize
+            Paginacion.MaxPageSize
         );
 
         result.IsSuccess.Should().BeTrue();
-        result.Value.Should().HaveCount(UsuarioReadRepository.MaxPageSize);
+        result.Value.Should().HaveCount(Paginacion.MaxPageSize);
         secondPage.Value.Should().ContainSingle();
     }
 
@@ -386,15 +306,7 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
         user.TokenVerificacionHash = AuthTokenGenerator.Hash("valid-token");
         user.TokenVerificacionExpira = DateTime.UtcNow.AddHours(1);
         await Db.SaveChangesAsync();
-        var authRepository = new UsuarioAuthRepository(Db);
-        var verification = new VerificacionCorreoService(
-            authRepository,
-            new EmailDeliveryService(
-                new DisabledEmailSender(),
-                Options.Create(TestBranding.Settings)
-            ),
-            Options.Create(TestAuthenticationSettings)
-        );
+        var verification = UsuariosTestHost.Build(Db).GetRequiredService<VerificacionCorreoService>();
 
         var first = await verification.Confirm("valid-token", CancellationToken.None);
         var replay = await verification.Confirm("valid-token", CancellationToken.None);
@@ -407,14 +319,10 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     [Test]
     public async Task ExternalExchangeCode_CanOnlyBeConsumedOnce()
     {
-        var codes = new CodigoExternoService(new CodigoAutenticacionRepository(Db));
+        var codes = UsuariosTestHost.Build(Db).GetRequiredService<CodigoExternoService>();
         var token = await codes.Create(
             "login",
-            "u001@ucb.edu.bo",
-            "google-id",
-            "Nombre",
-            "Paterno",
-            "Materno",
+            new IdentidadExterna("google-id", "u001@ucb.edu.bo", "Nombre", "Paterno", "Materno"),
             CancellationToken.None
         );
 
@@ -801,9 +709,105 @@ internal class UsuarioServiceTests : ServiceTest<UsuarioService>
     {
         await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
 
-        var result = await Sut.GetVisible("U001", "U002", false);
+        var result = await Consultas.GetVisible("U001", "U002", false);
 
         result.Status.Should().Be(Ardalis.Result.ResultStatus.Forbidden);
+    }
+
+    [Test]
+    public async Task Get_CachesTheUserWithoutIdentityDocuments()
+    {
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
+
+        var first = await Consultas.GetVisible("U001", "U002", true);
+        Db.Usuarios.Single(u => u.Carnet == "U001").Nombre = "Cambiado";
+        await Db.SaveChangesAsync();
+        var cached = await Consultas.Get("U001");
+
+        first.Value.CarreraNombre.Should().Be("Ingeniería");
+        first.Value.ImagenFrenteCarnet.Should().BeNull();
+        cached.Value.Nombre.Should().Be("Test");
+    }
+
+    [Test]
+    public async Task Get_UnknownUser_IsNotFound()
+    {
+        (await Consultas.Get("NADIE")).Status.Should().Be(Ardalis.Result.ResultStatus.NotFound);
+        (await Consultas.GetProfile("NADIE")).Status.Should().Be(Ardalis.Result.ResultStatus.NotFound);
+    }
+
+    [Test]
+    public async Task Update_UnknownUser_IsNotFound()
+    {
+        var result = await Sut.Update("NADIE", BuildValidUsuario("NADIE", "nadie@ucb.edu.bo"), "U999", isAdmin: true);
+
+        result.Status.Should().Be(Ardalis.Result.ResultStatus.NotFound);
+    }
+
+    [Test]
+    public async Task Update_AdminChangesCareerByNameAndPassword()
+    {
+        Db.Set<CarreraEntity>().Add(new CarreraEntity { Id = 2, Nombre = "Sistemas" });
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
+        var dto = BuildValidUsuario("U001", "u001@ucb.edu.bo", contrasena: "Otra@1234");
+        dto.IdCarrera = null;
+        dto.CarreraNombre = "Sistemas";
+
+        var result = await Sut.Update("U001", dto, "U999", isAdmin: true);
+
+        result.Value.CarreraNombre.Should().Be("Sistemas");
+        var stored = Db.Usuarios.Single(u => u.Carnet == "U001");
+        stored.IdCarrera.Should().Be(2);
+        BCryptLib.Verify("Otra@1234", stored.Contrasena).Should().BeTrue();
+    }
+
+    [Test]
+    public async Task LaboratoryAdmin_CannotPromoteToManagementRole()
+    {
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"));
+        var dto = BuildValidUsuario("U001", "u001@ucb.edu.bo", contrasena: null);
+        dto.Rol = "administrador";
+
+        var result = await Sut.Update("U001", dto, "LAB", isAdmin: true, isLabAdmin: true);
+
+        result.Status.Should().Be(Ardalis.Result.ResultStatus.Forbidden);
+    }
+
+    [Test]
+    public async Task Delete_UnknownUser_IsNotFound() =>
+        (await Sut.Delete("NADIE")).Status.Should().Be(Ardalis.Result.ResultStatus.NotFound);
+
+    [Test]
+    public async Task SetBlocked_UnknownUser_IsNotFound() =>
+        (await Bloqueos.SetBlocked("NADIE", true, null, isAdmin: true)).Status
+            .Should().Be(Ardalis.Result.ResultStatus.NotFound);
+
+    [TestCase(true, null, "Tu cuenta fue bloqueada para nuevas reservas. Contacta con un administrador para revisar tu caso.")]
+    [TestCase(true, "Mora", "Mora. Contacta con un administrador para revisar tu caso.")]
+    [TestCase(false, null, "Tu cuenta fue desbloqueada. Ya puedes realizar nuevas reservas.")]
+    public async Task SetBlocked_NotifiesTheUserWithTheActorName(bool blocked, string? reason, string content)
+    {
+        var admin = BuildValidUsuario("ADM", "adm@ucb.edu.bo");
+        admin.ApellidoMaterno = "Admin";
+        await Registro.Create(admin, isAdmin: true);
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"), isAdmin: true);
+
+        await Bloqueos.SetBlocked("U001", blocked, reason, isAdmin: true, actorCarnet: "ADM");
+
+        var notification = Db.Notificaciones.Single(item => item.CarnetUsuario == "U001");
+        notification.Contenido.Should().Be(content);
+        notification.Titulo.Should().Be(blocked ? "Cuenta bloqueada para reservas" : "Cuenta desbloqueada para reservas");
+        notification.Detalle.Should().Contain("Test Usuario Admin");
+    }
+
+    [Test]
+    public async Task SetBlocked_WithoutReason_UsesDefaultReasonInDetail()
+    {
+        await Registro.Create(BuildValidUsuario("U001", "u001@ucb.edu.bo"), isAdmin: true);
+
+        await Bloqueos.SetBlocked("U001", true, null, isAdmin: true);
+
+        Db.Notificaciones.Single().Detalle.Should().Contain("Bloqueo administrativo para nuevas reservas.");
     }
 
     private static UsuarioDto BuildValidUsuario(

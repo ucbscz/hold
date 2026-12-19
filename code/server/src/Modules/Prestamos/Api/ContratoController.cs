@@ -11,9 +11,13 @@ namespace UCB_Hold.Server.Modules.Prestamos.Api;
 public class ContratoController : ApiController
 {
     private readonly ContratoService _contratoService;
+    private readonly ContratoConsultaService _consultas;
 
-    public ContratoController(ContratoService contratoService) =>
+    public ContratoController(ContratoService contratoService, ContratoConsultaService consultas)
+    {
         _contratoService = contratoService;
+        _consultas = consultas;
+    }
 
     [HttpPost]
     [Authorize(Roles = Permisos.Gestion)]
@@ -26,16 +30,8 @@ public class ContratoController : ApiController
     )
     {
         await using var content = archivo?.OpenReadStream() ?? Stream.Null;
-        return ToResponse(
-            await _contratoService.CreateFromFile(
-                prestamoId ?? 0,
-                archivo?.FileName,
-                archivo?.ContentType,
-                archivo?.Length ?? 0,
-                content,
-                cancellationToken
-            )
-        );
+        var contrato = new ArchivoContrato(archivo?.FileName, archivo?.ContentType, archivo?.Length ?? 0, content);
+        return ToResponse(await _contratoService.CreateFromFile(prestamoId ?? 0, contrato, cancellationToken));
     }
 
     [HttpGet("{prestamoId:int}")]
@@ -44,7 +40,7 @@ public class ContratoController : ApiController
         CancellationToken cancellationToken
     ) =>
         ToResponse(
-            await _contratoService.GetByPrestamoId(
+            await _consultas.GetByPrestamoId(
                 prestamoId,
                 CurrentCarnet,
                 User.PuedeGestionar(),

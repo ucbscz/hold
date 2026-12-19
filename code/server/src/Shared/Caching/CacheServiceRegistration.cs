@@ -13,24 +13,30 @@ public static class CacheServiceRegistration
         var settings =
             configuration.GetSection(RedisSettings.SectionName).Get<RedisSettings>()
             ?? new RedisSettings();
-        var enabled = settings.Enabled ?? !environment.IsDevelopment();
 
-        if (enabled && !string.IsNullOrWhiteSpace(settings.ConnectionString))
-        {
-            var redis = ConfigurationOptions.Parse(settings.ConnectionString);
-            redis.ConnectTimeout = settings.ConnectTimeoutMilliseconds;
-            redis.SyncTimeout = settings.SyncTimeoutMilliseconds;
-            redis.AbortOnConnectFail = false;
-            redis.ConnectRetry = settings.ConnectRetry;
-            services.AddStackExchangeRedisCache(options =>
-            {
-                options.ConfigurationOptions = redis;
-                options.InstanceName = settings.InstanceName;
-            });
-        }
+        if (UsesRedis(settings, environment))
+            AddRedis(services, settings);
         else
             services.AddDistributedMemoryCache();
 
         return services.AddSingleton<CacheRepository>();
+    }
+
+    private static bool UsesRedis(RedisSettings settings, IHostEnvironment environment) =>
+        (settings.Enabled ?? !environment.IsDevelopment())
+        && !string.IsNullOrWhiteSpace(settings.ConnectionString);
+
+    private static void AddRedis(IServiceCollection services, RedisSettings settings)
+    {
+        var redis = ConfigurationOptions.Parse(settings.ConnectionString);
+        redis.ConnectTimeout = settings.ConnectTimeoutMilliseconds;
+        redis.SyncTimeout = settings.SyncTimeoutMilliseconds;
+        redis.AbortOnConnectFail = false;
+        redis.ConnectRetry = settings.ConnectRetry;
+        services.AddStackExchangeRedisCache(options =>
+        {
+            options.ConfigurationOptions = redis;
+            options.InstanceName = settings.InstanceName;
+        });
     }
 }

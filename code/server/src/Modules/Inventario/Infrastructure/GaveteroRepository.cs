@@ -6,9 +6,9 @@ using UCB_Hold.Server.Shared.Persistence;
 
 namespace UCB_Hold.Server.Modules.Inventario.Infrastructure;
 
-public class GaveteroRepository : Repository<GaveteroEntity, GaveteroDto>
+public class GaveteroRepository : Repository<GaveteroEntity, GaveteroDto>, IGaveteroRepository
 {
-    public GaveteroRepository(ApplicationDbContext dbContext, GaveteroMapper mapper)
+    public GaveteroRepository(ApplicationDbContext dbContext, IMapper<GaveteroEntity, GaveteroDto> mapper)
         : base(dbContext, mapper) { }
 
     public async Task<int?> GetMuebleByNombre(string nombreMueble) =>

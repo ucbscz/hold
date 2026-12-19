@@ -8,7 +8,7 @@ using UCB_Hold.Server.Shared.Persistence;
 
 namespace UCB_Hold.Server.Modules.Inventario.Infrastructure;
 
-public class GrupoEquipoRepository : Repository<GrupoEquipoEntity, GrupoEquipoDto>
+public class GrupoEquipoRepository : Repository<GrupoEquipoEntity, GrupoEquipoDto>, IGrupoEquipoRepository
 {
     private readonly EquipoRepository _equipos;
 
@@ -33,7 +33,7 @@ public class GrupoEquipoRepository : Repository<GrupoEquipoEntity, GrupoEquipoDt
 
     public GrupoEquipoRepository(
         ApplicationDbContext dbContext,
-        GrupoEquipoMapper mapper,
+        IMapper<GrupoEquipoEntity, GrupoEquipoDto> mapper,
         EquipoRepository equipos
     )
         : base(dbContext, mapper) => _equipos = equipos;

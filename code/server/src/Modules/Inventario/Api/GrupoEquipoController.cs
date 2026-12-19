@@ -11,18 +11,12 @@ namespace UCB_Hold.Server.Modules.Inventario.Api;
 public class GrupoEquipoController : ApiController
 {
     private readonly GrupoEquipoService _service;
-    private readonly ComentarioEquipoService _comentarios;
-    private readonly GrupoEquipoImportacionService _importador;
+    private readonly GrupoEquipoBusqueda _busqueda;
 
-    public GrupoEquipoController(
-        GrupoEquipoService service,
-        ComentarioEquipoService comentarios,
-        GrupoEquipoImportacionService importador
-    )
+    public GrupoEquipoController(GrupoEquipoService service, GrupoEquipoBusqueda busqueda)
     {
         _service = service;
-        _comentarios = comentarios;
-        _importador = importador;
+        _busqueda = busqueda;
     }
 
     [HttpGet]
@@ -32,7 +26,7 @@ public class GrupoEquipoController : ApiController
     ) =>
         string.IsNullOrWhiteSpace(nombre) && string.IsNullOrWhiteSpace(categoria)
             ? ToResponse(await _service.GetAll())
-            : ToResponse(await _service.Search(nombre, categoria));
+            : ToResponse(await _busqueda.Search(nombre, categoria));
 
     [HttpGet("{id:int}")]
     public async Task<IActionResult> Get(int id) => ToResponse(await _service.Get(id));
@@ -40,37 +34,6 @@ public class GrupoEquipoController : ApiController
     [HttpGet("{id:int}/componentes")]
     public async Task<IActionResult> GetComponents(int id, [FromQuery] int pagina = 1, CancellationToken token = default) =>
         ToResponse(await _service.GetComponents(id, pagina, token));
-
-    [HttpGet("{id:int}/comentarios")]
-    public async Task<IActionResult> GetComentarios(
-        int id,
-        [FromQuery] string? orden = null
-    ) => ToResponse(await _comentarios.GetByGrupo(id, orden, CurrentCarnet, IsAdmin));
-
-    [HttpPost("{id:int}/comentarios")]
-    public async Task<IActionResult> CreateComentario(
-        int id,
-        [FromBody] CrearComentarioEquipoDto? dto
-    ) => ToResponse(await _comentarios.Create(id, CurrentCarnet, dto));
-
-    [HttpPost("{id:int}/comentarios/{comentarioId:int}/likes")]
-    public async Task<IActionResult> ToggleComentarioLike(int id, int comentarioId) =>
-        ToResponse(await _comentarios.ToggleLike(id, comentarioId, CurrentCarnet, IsAdmin));
-
-    [HttpDelete("{id:int}/comentarios/{comentarioId:int}")]
-    public async Task<IActionResult> DeleteComentario(int id, int comentarioId)
-    {
-        var result = await _comentarios.Delete(id, comentarioId, CurrentCarnet, IsAdmin);
-
-        return result.IsSuccess ? NoContent() : ToResponse(result);
-    }
-
-    [Authorize(Roles = Permisos.Administrador)]
-    [HttpPost("importar")]
-    public async Task<IActionResult> Importar(
-        [FromBody] GrupoEquipoImportacionSolicitudDto dto,
-        CancellationToken cancellationToken
-    ) => ToResponse(await _importador.Preview(dto.Url, cancellationToken));
 
     [Authorize(Roles = Permisos.Administrador)]
     [HttpPost]
@@ -89,11 +52,4 @@ public class GrupoEquipoController : ApiController
     [Authorize(Roles = Permisos.Administrador)]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id) => ToDeleteResponse(await _service.Delete(id));
-
-    private bool IsAdmin => User.IsInRole(Permisos.Administrador);
-}
-
-public sealed class GrupoEquipoImportacionSolicitudDto
-{
-    public string? Url { get; set; }
 }

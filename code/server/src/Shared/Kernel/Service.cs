@@ -4,9 +4,9 @@ using FluentValidation;
 
 namespace UCB_Hold.Server.Shared.Kernel;
 
-public class Service<TEntity, TRepository, TDto>
+public class Service<TEntity, TRepository, TDto> : ICrudService<TDto>
     where TEntity : Entity
-    where TRepository : Repository<TEntity, TDto>
+    where TRepository : IRepository<TEntity, TDto>
     where TDto : class
 {
     private readonly IMapper<TEntity, TDto> _mapper;
@@ -32,10 +32,10 @@ public class Service<TEntity, TRepository, TDto>
 
     protected TDto MapToDto(TEntity entity) => _mapper.ToDto(entity);
 
-    protected async Task<Result<TDto>> CreateEntity(TEntity entity) =>
+    protected virtual async Task<Result<TDto>> CreateEntity(TEntity entity) =>
         await Repository.Create(entity);
 
-    protected async Task<Result<TDto>> UpdateEntity(TEntity entity) =>
+    protected virtual async Task<Result<TDto>> UpdateEntity(TEntity entity) =>
         await Repository.Update(entity);
 
     public virtual async Task<Result<TDto>> Create(TDto dto)
