@@ -94,8 +94,8 @@ The backend is a modular monolith. Each business module owns its domain, use cas
 
 ```text
 code/server/src/
-|-- Program.cs          Composition root
-|-- Bootstrap/          Database, background jobs and startup validation wiring
+|-- Program.cs          Entry point
+|-- Bootstrap/          Composition root: service registration, HTTP pipeline, database, jobs and startup validation
 |-- Modules/
 |   |-- Auditoria/      Audit trail
 |   |-- Configuracion/  System configuration and schedules
@@ -105,15 +105,17 @@ code/server/src/
 |   |-- Prestamos/      Loans, cart, contracts and availability alerts
 |   `-- Usuarios/       Users, careers, authentication and email verification
 |       |-- Domain/          Entities and enums
-|       |-- Application/     DTOs, mappers, validators and services
-|       |-- Infrastructure/  Repositories, EF Core configuration and jobs
+|       |-- Application/     Use cases, business rules, DTOs, mappers, validators and repository ports
+|       |-- Infrastructure/  Port implementations: EF Core repositories and configuration, jobs and external adapters
 |       `-- Api/             Controllers and HTTP security
 `-- Shared/             Kernel, persistence, caching, search, email, jobs, observability, security and web building blocks
 ```
 
 Modules form an acyclic graph and depend only on modules below them: `Auditoria`, `Notificaciones`, `Usuarios`, `Configuracion`, `Inventario`, `Mantenimientos`, `Prestamos`. When a lower module needs data or reactions from a higher one, it declares an interface in its `Application` layer and the higher module implements it, as with audit entity names, administrator recipients, cascades on user or equipment deletion, equipment loan history and loan occupancy for maintenance.
 
-API DTOs do not expose domain entities, credentials, protected identity documents, or stored signatures. Automated boundary tests keep every `Domain` namespace independent from outer layers, enforce the module order and keep sensitive mapper defaults closed.
+Business rules live in `Domain` and `Application`. `Application` owns the repository interfaces it needs and never references EF Core or `Infrastructure`; repositories only load and save. `Api` depends only on `Application`. Modules reach each other through `Application` interfaces, never through another module's `Infrastructure`.
+
+API DTOs do not expose domain entities, credentials, protected identity documents, or stored signatures. Automated boundary tests keep every `Domain` namespace independent from outer layers, enforce the module order and the layer rules above, keep every source file at 150 lines or less and keep sensitive mapper defaults closed. The build rejects any method with cyclomatic complexity above 9 (CA1502).
 
 ---
 
